@@ -168,6 +168,39 @@
             outline: none;
         }
 
+        /* Expanded 3D Prototype Modal Mode */
+        #proto-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 6, 23, 0.8);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            z-index: 55;
+        }
+        #proto-backdrop.active {
+            display: block;
+        }
+        #side-panel.proto-modal-open {
+            z-index: 60;
+        }
+        #proto-canvas-container.proto-expanded {
+            position: fixed !important;
+            inset: 20px;
+            width: auto !important;
+            height: auto !important;
+            z-index: 65;
+            border-radius: 18px;
+            border-color: rgba(16, 185, 129, 0.45);
+            box-shadow: 0 25px 70px rgba(0, 0, 0, 0.85);
+        }
+        @media (max-width: 859px) {
+            #proto-canvas-container.proto-expanded {
+                inset: 10px;
+                border-radius: 14px;
+            }
+        }
+
         /* ================= MOBILE LAYOUT (< 860px) ================= */
         @media (max-width: 859px) {
             #top-header {
@@ -665,6 +698,9 @@
 
                 <!-- ==================== TAB 3: 3D PROTOTYPE VIEWER & BOM ==================== -->
                 <section id="tab-device" class="tab-panel hidden space-y-3">
+                    <!-- Backdrop for expanded 3D viewer -->
+                    <div id="proto-backdrop"></div>
+
                     <!-- Dedicated 3D Prototype Canvas -->
                     <div id="proto-canvas-container">
                         <div class="absolute top-2 left-2 right-2 z-10 flex items-center justify-between gap-1.5 pointer-events-none">
@@ -675,14 +711,22 @@
                                 <button id="btn-proto-explode" class="h-8 px-2.5 rounded-lg text-[11px] font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/50 backdrop-blur transition whitespace-nowrap">
                                     💥 Разобрать корпус
                                 </button>
+                                <button id="btn-proto-expand" class="h-8 px-2.5 rounded-lg text-[11px] font-semibold bg-slate-900/90 hover:bg-slate-800 text-slate-100 border border-slate-700/80 backdrop-blur transition whitespace-nowrap" title="Развернуть просмотрщик">
+                                    ⤢
+                                </button>
                             </div>
                         </div>
 
-                        <div class="absolute bottom-2 left-2.5 right-2.5 z-10 flex items-center justify-between pointer-events-none">
-                            <span class="text-[10px] text-slate-400">Вращайте и масштабируйте 3D</span>
-                            <button id="btn-proto-reset" class="pointer-events-auto px-2 py-1 rounded-lg text-[10.5px] font-medium bg-slate-900/85 hover:bg-slate-800 text-slate-200 border border-slate-700/80 backdrop-blur transition">
-                                ⟲ Сброс вида
-                            </button>
+                        <div class="absolute bottom-2 left-2.5 right-2.5 z-10 flex items-center justify-between gap-2 pointer-events-none">
+                            <span class="text-[10px] text-slate-400 truncate">Вращайте и масштабируйте 3D</span>
+                            <div class="flex items-center gap-1.5 pointer-events-auto shrink-0">
+                                <button id="btn-proto-rotate" class="px-2 py-1 rounded-lg text-[10.5px] font-medium bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/45 backdrop-blur transition whitespace-nowrap">
+                                    ⏸ Вращение
+                                </button>
+                                <button id="btn-proto-reset" class="px-2 py-1 rounded-lg text-[10.5px] font-medium bg-slate-900/85 hover:bg-slate-800 text-slate-200 border border-slate-700/80 backdrop-blur transition whitespace-nowrap">
+                                    ⟲ Сброс вида
+                                </button>
+                            </div>
                         </div>
                     </div>
 
@@ -706,7 +750,7 @@
                             Баланс (Стандарт)
                         </button>
                         <button data-preset="antiheat" class="preset-btn min-h-[36px] px-2.5 py-1 rounded-xl text-[11px] font-medium bg-slate-900 text-slate-300 border border-slate-800 hover:text-white transition">
-                            Анти-жара (&gt;30°C)
+                            Анти-жара (>30°C)
                         </button>
                         <button data-preset="freeze_guard" class="preset-btn min-h-[36px] px-2.5 py-1 rounded-xl text-[11px] font-medium bg-slate-900 text-slate-300 border border-slate-800 hover:text-white transition">
                             Защита от заморозка
@@ -867,7 +911,7 @@
 
     const EDGE_PRESETS = {
         standard: `function controlLoop(sensors, target, state) {
-  // Баланс (Стандарт): удержание T°, VPD и влажности почвы
+  // Баланс (Стандарт): удержание T°, VPD и влажности почвы с гистерезисом
   if (sensors.airTemp < target.minTemp) state.heater = true;
   else if (sensors.airTemp > target.minTemp + 1.5) state.heater = false;
 
@@ -893,14 +937,16 @@
 }`,
         antiheat: `function controlLoop(sensors, target, state) {
   // Анти-жара (>30°C): гасим фитолампы, максимум вентиляции и увлажнение
-  state.heater = sensors.airTemp < target.minTemp;
-  state.vent = sensors.airTemp > target.maxTemp - 0.5;
+  if (sensors.airTemp < target.minTemp) state.heater = true;
+  else if (sensors.airTemp > target.minTemp + 1.5) state.heater = false;
+
+  if (sensors.airTemp > target.maxTemp - 0.5) state.vent = true;
+  else if (sensors.airTemp < target.maxTemp - 2.0) state.vent = false;
 
   if (sensors.airTemp > 30.0) {
     state.light = false; // Убираем лишний нагрев от ламп
-    if (sensors.vpd > 1.75 && sensors.soilMoisture < 78) {
-      state.irrigation = true;
-    }
+    if (sensors.vpd > 1.75 && sensors.soilMoisture < 74) state.irrigation = true;
+    else if (sensors.soilMoisture > 80 || sensors.vpd < 1.3) state.irrigation = false;
   } else {
     state.light = (sensors.hour >= 6 && sensors.hour < 21);
     if (sensors.soilMoisture < target.minSoil) state.irrigation = true;
@@ -917,12 +963,13 @@
   else if (sensors.airTemp > safeMin + 2.0) state.heater = false;
 
   // Не открываем форточку, пока в теплице прохладно
-  state.vent = sensors.airTemp > target.maxTemp + 1.5;
+  if (sensors.airTemp > target.maxTemp + 1.5) state.vent = true;
+  else if (sensors.airTemp < target.maxTemp) state.vent = false;
 
   // Полив только при прогретом воздухе (>17°C)
   if (sensors.airTemp > 17.0 && sensors.soilMoisture < target.minSoil) {
     state.irrigation = true;
-  } else if (sensors.soilMoisture > target.minSoil + 6) {
+  } else if (sensors.soilMoisture > target.minSoil + 6 || sensors.airTemp <= 16.0) {
     state.irrigation = false;
   }
 
@@ -942,8 +989,11 @@
     return;
   }
 
-  state.heater = sensors.airTemp < target.minTemp;
-  state.vent = (sensors.vpd < 0.55 || sensors.airTemp > target.maxTemp);
+  if (sensors.airTemp < target.minTemp) state.heater = true;
+  else if (sensors.airTemp > target.minTemp + 1.5) state.heater = false;
+
+  if (sensors.vpd < 0.55 || sensors.airTemp > target.maxTemp) state.vent = true;
+  else if (sensors.vpd > 0.75 && sensors.airTemp < target.maxTemp - 1.5) state.vent = false;
 
   if (sensors.soilMoisture < target.minSoil && sensors.vpd > 0.75) {
     state.irrigation = true;
@@ -993,6 +1043,8 @@
 
         selectedDeviceType: 'controller',
         protoExploded: false,
+        protoAutoRotate: true,
+        protoExpanded: false,
 
         history: [],
         maxHistory: 55,
@@ -1911,7 +1963,7 @@
         protoControls = new THREE.OrbitControls(protoCamera, protoRenderer.domElement);
         protoControls.enableDamping = true;
         protoControls.dampingFactor = 0.08;
-        protoControls.autoRotate = true;
+        protoControls.autoRotate = appState.protoAutoRotate;
         protoControls.autoRotateSpeed = 1.4;
         protoControls.minDistance = 1.6;
         protoControls.maxDistance = 11.0;
@@ -1976,133 +2028,124 @@
         const greenPcb   = new THREE.MeshStandardMaterial({ map: makePcbTexture('#065f46', '#10b981'), roughness: 0.45, metalness: 0.12 });
 
         if (type === 'controller') {
-            // 1) Rear Dark-Grey Flanged IP65 Enclosure + Mounting Ears + 4 PG9 Glands + 2 SMA Antennas
+            // 1) Rear IP65 Enclosure: back wall [-0.42..-0.30], side walls [-0.30..+0.26]
             const rearG = new THREE.Group();
             const backWall = new THREE.Mesh(new THREE.BoxGeometry(1.66, 1.96, 0.12), darkGrayIP);
-            backWall.position.z = -0.32;
-            const sL = new THREE.Mesh(new THREE.BoxGeometry(0.10, 1.96, 0.50), darkGrayIP); sL.position.set(-0.78, 0, -0.01);
+            backWall.position.z = -0.36;
+            const sL = new THREE.Mesh(new THREE.BoxGeometry(0.10, 1.96, 0.56), darkGrayIP); sL.position.set(-0.78, 0, -0.02);
             const sR = sL.clone(); sR.position.x = 0.78;
-            const sT = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.10, 0.50), darkGrayIP); sT.position.set(0, 0.93, -0.01);
+            const sT = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.10, 0.56), darkGrayIP); sT.position.set(0, 0.93, -0.02);
             const sB = sT.clone(); sB.position.y = -0.93;
             rearG.add(backWall, sL, sR, sT, sB);
 
-            // 4 Mounting ears + stainless bolts
             [[-0.90, 0.80], [0.90, 0.80], [-0.90, -0.80], [0.90, -0.80]].forEach(([ex, ey]) => {
                 const ear = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 0.08), darkGrayIP);
-                ear.position.set(ex, ey, -0.35);
-                const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.12, 6), chromeMat);
-                bolt.rotation.x = Math.PI / 2; bolt.position.set(ex, ey, -0.32);
+                ear.position.set(ex, ey, -0.38);
+                const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.10, 6), chromeMat);
+                bolt.rotation.x = Math.PI / 2; bolt.position.set(ex, ey, -0.35);
                 rearG.add(ear, bolt);
             });
 
-            // 4 Bottom PG9 waterproof cable glands
             [-0.48, -0.16, 0.16, 0.48].forEach(gx => {
                 const nut = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.072, 0.12, 6), darkGrayIP);
-                nut.position.set(gx, -1.04, -0.04);
+                nut.position.set(gx, -1.04, -0.02);
                 const dome = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.065, 0.14, 12), blackABS);
-                dome.position.set(gx, -1.16, -0.04);
+                dome.position.set(gx, -1.17, -0.02);
                 rearG.add(nut, dome);
             });
 
-            // 2 External Black SMA Antennas (Wi-Fi + LoRa 868) with brass hex nuts
             [[-0.46, 0.58], [0.46, 0.92]].forEach(([ax, len]) => {
                 const hex = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.12, 6), brassMat);
-                hex.position.set(ax, 1.04, -0.04);
+                hex.position.set(ax, 1.04, -0.02);
                 const whip = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.046, len, 12), blackABS);
-                whip.position.set(ax, 1.10 + len / 2, -0.04);
+                whip.position.set(ax, 1.10 + len / 2, -0.02);
                 rearG.add(hex, whip);
             });
             addProtoPart(rearG, new THREE.Vector3(0, 0, -0.62));
 
-            // 2) 2x 18650 Li-Ion UPS Batteries in Holder
+            // 2) 2x 18650 Li-Ion UPS Batteries inside rear cavity [-0.28..-0.06]
             const battG = new THREE.Group();
             const holder = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.88, 0.18), blackABS);
-            holder.position.set(-0.40, -0.26, -0.14);
+            holder.position.set(-0.40, -0.26, -0.20);
             battG.add(holder);
             const cellMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.35, metalness: 0.2 });
             [-0.52, -0.28].forEach(bx => {
-                const cell = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.78, 16), cellMat);
-                cell.position.set(bx, -0.26, -0.09);
-                const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.035, 10), chromeMat);
-                cap.position.set(bx, 0.15, -0.09);
+                const cell = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.78, 16), cellMat);
+                cell.position.set(bx, -0.26, -0.16);
+                const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.046, 0.035, 10), chromeMat);
+                cap.position.set(bx, 0.145, -0.16);
                 battG.add(cell, cap);
             });
             addProtoPart(battG, new THREE.Vector3(-0.36, -0.14, -0.24));
 
-            // 3) Main Green PCB + ESP32-S3-WROOM-1U + IPEX + SX1262 + RS-485 + 4 Blue Relays + Terminals
+            // 3) Main PCB at z = +0.01 (components stay inside z <= +0.23)
             const pcbG = new THREE.Group();
             const board = new THREE.Mesh(new THREE.BoxGeometry(1.40, 1.64, 0.05), greenPcb);
-            board.position.set(0, 0, 0.06);
+            board.position.set(0, 0, 0.01);
             pcbG.add(board);
 
-            // Metallic ESP32-S3-WROOM-1U RF shield + IPEX connector
-            const espCan = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.50, 0.07), chromeMat);
-            espCan.position.set(-0.36, 0.44, 0.125);
+            const espCan = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.50, 0.065), chromeMat);
+            espCan.position.set(-0.36, 0.44, 0.0675);
             const espLbl = new THREE.Mesh(new THREE.PlaneGeometry(0.40, 0.46), new THREE.MeshBasicMaterial({
                 map: makeEspLabelTexture(), polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
             }));
-            espLbl.position.set(-0.36, 0.44, 0.185);
+            espLbl.position.set(-0.36, 0.44, 0.103);
             const ipex = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.04, 10), brassMat);
-            ipex.rotation.x = Math.PI / 2; ipex.position.set(-0.36, 0.73, 0.11);
+            ipex.rotation.x = Math.PI / 2; ipex.position.set(-0.36, 0.73, 0.055);
             pcbG.add(espCan, espLbl, ipex);
 
-            // SX1262 LoRa module + RS-485 IC
             const sx = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, 0.06), brassMat);
-            sx.position.set(-0.38, -0.04, 0.12);
+            sx.position.set(-0.38, -0.04, 0.065);
             const rs485 = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.05), blackABS);
-            rs485.position.set(-0.04, -0.34, 0.115);
+            rs485.position.set(-0.04, -0.34, 0.06);
             pcbG.add(sx, rs485);
 
-            // 4 Blue 10A Relay Cubes
             const relayMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.32 });
             for (let i = 0; i < 4; i++) {
-                const rel = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.25, 0.22), relayMat);
-                rel.position.set(0.38, 0.58 - i * 0.33, 0.20);
+                const rel = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.25, 0.18), relayMat);
+                rel.position.set(0.38, 0.58 - i * 0.33, 0.125);
                 pcbG.add(rel);
             }
 
-            // Green Screw Terminal Blocks
-            const term = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.16, 0.16), new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.4 }));
-            term.position.set(0, -0.68, 0.165);
+            const term = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.16, 0.15), new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.4 }));
+            term.position.set(0, -0.68, 0.11);
             pcbG.add(term);
             for (let s = 0; s < 8; s++) {
-                const scr = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.04, 8), chromeMat);
-                scr.rotation.x = Math.PI / 2; scr.position.set(-0.52 + s * 0.15, -0.68, 0.27);
+                const scr = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.02, 8), chromeMat);
+                scr.rotation.x = Math.PI / 2; scr.position.set(-0.52 + s * 0.15, -0.68, 0.19);
                 pcbG.add(scr);
             }
             addProtoPart(pcbG, new THREE.Vector3(0, 0, 0.04));
 
-            // 4) Orange Silicone Sealing Gasket Ring
+            // 4) Orange Silicone Sealing Gasket flush on front rim [0.26..0.30]
             const gasketG = new THREE.Group();
-            const gT = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.045, 0.045), orangeSeal); gT.position.set(0, 0.91, 0.28);
+            const gT = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.045, 0.04), orangeSeal); gT.position.set(0, 0.91, 0.28);
             const gB = gT.clone(); gB.position.y = -0.91;
-            const gL = new THREE.Mesh(new THREE.BoxGeometry(0.045, 1.78, 0.045), orangeSeal); gL.position.set(-0.76, 0, 0.28);
+            const gL = new THREE.Mesh(new THREE.BoxGeometry(0.045, 1.78, 0.04), orangeSeal); gL.position.set(-0.76, 0, 0.28);
             const gR = gL.clone(); gR.position.x = 0.76;
             gasketG.add(gT, gB, gL, gR);
             addProtoPart(gasketG, new THREE.Vector3(0, 0, 0.34));
 
-            // 5) Clear Polycarbonate Hinged Lid + Side Latches + Front OLED + Knurled Rotary Encoder
+            // 5) Clear Polycarbonate Lid flush on gasket [0.30..0.37] + flush OLED & Encoder
             const lidG = new THREE.Group();
             const clearLidMat = new THREE.MeshStandardMaterial({
                 color: 0xdbeafe, transparent: true, opacity: 0.34,
                 roughness: 0.12, metalness: 0.05, depthWrite: false, side: THREE.FrontSide
             });
-            const lidGlass = new THREE.Mesh(new THREE.BoxGeometry(1.64, 1.94, 0.07), clearLidMat);
-            lidGlass.position.z = 0.36;
+            const lidGlass = new THREE.Mesh(new THREE.BoxGeometry(1.66, 1.96, 0.07), clearLidMat);
+            lidGlass.position.z = 0.335;
             lidG.add(lidGlass);
 
-            // Side latches
             [0.45, -0.45].forEach(ly => {
-                const latch = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.26, 0.14), blackABS);
-                latch.position.set(0.84, ly, 0.34);
+                const latch = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.26, 0.18), blackABS);
+                latch.position.set(0.84, ly, 0.28);
                 const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.24, 10), darkGrayIP);
-                hinge.position.set(-0.84, ly, 0.34);
+                hinge.position.set(-0.84, ly, 0.28);
                 lidG.add(latch, hinge);
             });
 
-            // Front OLED bezel + crisp CanvasTexture display
-            const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.54, 0.045), blackABS);
-            bezel.position.set(-0.14, 0.44, 0.42);
+            const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.54, 0.04), blackABS);
+            bezel.position.set(-0.14, 0.44, 0.39);
             const oled = new THREE.Mesh(
                 new THREE.PlaneGeometry(0.86, 0.44),
                 new THREE.MeshBasicMaterial({
@@ -2110,170 +2153,173 @@
                     polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
                 })
             );
-            oled.position.set(-0.14, 0.44, 0.47);
+            oled.position.set(-0.14, 0.44, 0.413);
             lidG.add(bezel, oled);
 
-            // Knurled rotary encoder knob
-            const encBase = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.21, 0.06, 20), darkMetal);
-            encBase.rotation.x = Math.PI / 2; encBase.position.set(0.42, -0.32, 0.43);
-            const encKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.16, 0.16, 24), steelMat);
-            encKnob.rotation.x = Math.PI / 2; encKnob.position.set(0.42, -0.32, 0.54);
+            const encBase = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.21, 0.05, 20), darkMetal);
+            encBase.rotation.x = Math.PI / 2; encBase.position.set(0.42, -0.32, 0.395);
+            const encKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.16, 0.15, 24), steelMat);
+            encKnob.rotation.x = Math.PI / 2; encKnob.position.set(0.42, -0.32, 0.495);
             lidG.add(encBase, encKnob);
             addProtoPart(lidG, new THREE.Vector3(0, 0, 0.65));
 
             protoBaseCamDist = 4.3;
 
         } else if (type === 'sht40') {
-            // 1) Top PG7 Gland + Shielded Cable + Top Cap
+            // 1) Top Cap [0.58..0.70] + PG7 [0.70..0.92] + Cable [0.92..1.28]
             const topG = new THREE.Group();
             const topCap = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.56, 0.12, 24), whiteUV);
-            topCap.position.y = 0.68;
+            topCap.position.y = 0.64;
             const pg7 = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.22, 6), darkGrayIP);
-            pg7.position.y = 0.85;
+            pg7.position.y = 0.81;
             const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.36, 12), blackABS);
-            cable.position.y = 1.12;
+            cable.position.y = 1.10;
             topG.add(topCap, pg7, cable);
-            addProtoPart(topG, new THREE.Vector3(0, 0.56, 0));
+            addProtoPart(topG, new THREE.Vector3(0, 0.54, 0));
 
-            // 2) 6 Stacked White UV-Stabilized Louvered Saucer Plates + 3 Brass Threaded Standoffs & Nuts
+            // 2) 6 Louvered Plates [0.46 down to -0.34] + 3 Brass Rods connecting into topCap
             const shieldG = new THREE.Group();
             for (let i = 0; i < 6; i++) {
                 const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.60, 0.065, 24), whiteUV);
-                plate.position.y = 0.48 - i * 0.16;
+                plate.position.y = 0.46 - i * 0.16;
                 shieldG.add(plate);
             }
             for (let r = 0; r < 3; r++) {
                 const a = (r / 3) * Math.PI * 2;
                 const rx = Math.cos(a) * 0.40, rz = Math.sin(a) * 0.40;
-                const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 1.05, 10), brassMat);
-                rod.position.set(rx, 0.08, rz);
-                const nutT = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.05, 6), brassMat);
-                nutT.position.set(rx, 0.60, rz);
-                const nutB = nutT.clone(); nutB.position.y = -0.44;
+                const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 1.02, 10), brassMat);
+                rod.position.set(rx, 0.11, rz);
+                const nutT = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.05, 6), brassMat);
+                nutT.position.set(rx, 0.555, rz);
+                const nutB = nutT.clone(); nutB.position.y = -0.40;
                 shieldG.add(rod, nutT, nutB);
             }
-            addProtoPart(shieldG, new THREE.Vector3(-0.48, 0.06, 0));
+            addProtoPart(shieldG, new THREE.Vector3(-0.48, 0.04, 0));
 
-            // 3) Purple Miniature SHT40 PCB + Metallic Sensirion IC
+            // 3) Purple SHT40 PCB centered inside shield
             const pcbG = new THREE.Group();
-            const purplePcb = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.56, 0.05), new THREE.MeshStandardMaterial({ color: 0x7e22ce, roughness: 0.4 }));
-            purplePcb.position.y = -0.06;
-            const sensIc = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.13, 0.045), chromeMat);
-            sensIc.position.set(0, -0.18, 0.055);
-            const hdr = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.10, 0.10), whiteUV);
-            hdr.position.set(0, 0.16, 0.075);
+            const purplePcb = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.54, 0.05), new THREE.MeshStandardMaterial({ color: 0x7e22ce, roughness: 0.4 }));
+            purplePcb.position.y = 0.06;
+            const sensIc = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.13, 0.04), chromeMat);
+            sensIc.position.set(0, -0.06, 0.045);
+            const hdr = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.10, 0.09), whiteUV);
+            hdr.position.set(0, 0.24, 0.07);
             pcbG.add(purplePcb, sensIc, hdr);
             addProtoPart(pcbG, new THREE.Vector3(0.46, 0, 0.22));
 
-            // 4) Stainless Mesh Cylinder + White Hydrophobic PTFE Membrane Disc + Sintered Thimble
+            // 4) Mesh Cylinder + PTFE Membrane + Sintered Thimble flush underneath shield
             const ptfeG = new THREE.Group();
-            const meshCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.23, 0.34, 18), steelMat);
-            meshCyl.position.y = -0.32;
+            const meshCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.42, 18), steelMat);
+            meshCyl.position.y = -0.14;
             const ptfeDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.05, 18), whiteUV);
-            ptfeDisc.position.y = -0.52;
-            const thimble = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.21, 0.40, 20), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.75, metalness: 0.35 }));
-            thimble.position.y = -0.76;
+            ptfeDisc.position.y = -0.375;
+            const thimble = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.20, 0.34, 20), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.75, metalness: 0.35 }));
+            thimble.position.y = -0.57;
             ptfeG.add(meshCyl, ptfeDisc, thimble);
-            addProtoPart(ptfeG, new THREE.Vector3(0, -0.60, 0));
+            addProtoPart(ptfeG, new THREE.Vector3(0, -0.56, 0));
 
             protoBaseCamDist = 3.6;
 
         } else if (type === 'soil') {
-            // 1) Ergonomic Matte-Black IP68 Potted Resin Head + Green LED + Strain-Relief Boot
+            // 1) Matte-Black IP68 Potted Head (width 0.88 so both fork & DS18B20 emerge cleanly inside)
             const headG = new THREE.Group();
-            const cap = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.56, 0.26), blackABS);
+            const cap = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.56, 0.26), blackABS);
             cap.position.y = 0.68;
             const boot = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.115, 0.26, 12), darkMetal);
             boot.position.y = 1.09;
             const cab = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.32, 10), blackABS);
             cab.position.y = 1.38;
-            const led = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 10), new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x10b981, emissiveIntensity: 1.5 }));
-            led.position.set(0.22, 0.76, 0.16);
+            const led = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 10), new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x10b981, emissiveIntensity: 1.5 }));
+            led.position.set(0.26, 0.76, 0.13);
             headG.add(cap, boot, cab, led);
             addProtoPart(headG, new THREE.Vector3(0, 0.54, 0.28));
 
-            // 2) Green Oscillator PCB + Black Rubber O-Ring
+            // 2) Oscillator PCB + Flush Oval Sealing Gasket matching housing footprint
             const oscG = new THREE.Group();
-            const pcb = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.42, 0.05), greenPcb);
-            pcb.position.set(0, 0.62, -0.02);
-            const oring = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.028, 10, 24), orangeSeal);
-            oring.rotation.x = Math.PI / 2; oring.position.set(0, 0.38, 0);
+            const pcb = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.40, 0.05), greenPcb);
+            pcb.position.set(0, 0.64, 0);
+            const oring = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.024, 10, 28), orangeSeal);
+            oring.rotation.x = Math.PI / 2;
+            oring.scale.set(1.45, 0.42, 1.0);
+            oring.position.set(0, 0.40, 0);
             oscG.add(pcb, oring);
             addProtoPart(oscG, new THREE.Vector3(0, 0.16, -0.45));
 
-            // 3) Dual-Prong FR4 Capacitive Fork with Gold-Plated Interdigitated Traces
+            // 3) Dual-Prong FR4 Capacitive Fork
             const forkG = new THREE.Group();
             const forkTex = makeSoilGoldForkTexture();
             const forkMat = new THREE.MeshStandardMaterial({ map: forkTex, roughness: 0.35, metalness: 0.35 });
-            [-0.22, 0.04].forEach(px => {
-                const prong = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.28, 0.055), forkMat);
+            [-0.26, -0.02].forEach(px => {
+                const prong = new THREE.Mesh(new THREE.BoxGeometry(0.17, 1.28, 0.055), forkMat);
                 prong.position.set(px, -0.26, 0);
-                const tip = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.22, 4), blackABS);
+                const tip = new THREE.Mesh(new THREE.ConeGeometry(0.115, 0.22, 4), blackABS);
                 tip.rotation.x = Math.PI; tip.rotation.y = Math.PI / 4; tip.scale.set(1, 1, 0.3);
                 tip.position.set(px, -1.01, 0);
                 forkG.add(prong, tip);
             });
-            const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.14, 0.06), blackABS);
-            bridge.position.set(-0.09, 0.36, 0);
+            const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.14, 0.06), blackABS);
+            bridge.position.set(-0.14, 0.38, 0);
             forkG.add(bridge);
             addProtoPart(forkG, new THREE.Vector3(-0.36, -0.35, 0));
 
-            // 4) Parallel Stainless Steel DS18B20 Temperature Probe
+            // 4) Parallel Stainless DS18B20 Probe emerging cleanly at x = +0.26 (well inside cap x <= 0.44)
             const dsG = new THREE.Group();
-            const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 1.12, 16), chromeMat);
-            tube.position.set(0.38, -0.18, 0);
-            const tip = new THREE.Mesh(new THREE.SphereGeometry(0.065, 14, 12), chromeMat);
-            tip.position.set(0.38, -0.74, 0);
-            const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.16, 12), blackABS);
-            collar.position.set(0.38, 0.42, 0);
+            const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 1.12, 16), chromeMat);
+            tube.position.set(0.26, -0.20, 0);
+            const tip = new THREE.Mesh(new THREE.SphereGeometry(0.062, 14, 12), chromeMat);
+            tip.position.set(0.26, -0.76, 0);
+            const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.14, 12), blackABS);
+            collar.position.set(0.26, 0.38, 0);
             dsG.add(tube, tip, collar);
-            addProtoPart(dsG, new THREE.Vector3(0.48, -0.22, 0));
+            addProtoPart(dsG, new THREE.Vector3(0.46, -0.22, 0));
 
             protoBaseCamDist = 3.7;
 
         } else if (type === 'heater') {
             const redCoat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, metalness: 0.4, roughness: 0.38 });
 
-            // 1) Powder-Coated Red/Dark-Grey Sheet-Metal Casing + U-Shaped Floor Stand Legs + Side Knob/Switch
+            // 1) Sheet-Metal Casing + U-Shaped Floor Stand Legs + Side Controls
             const caseG = new THREE.Group();
             const topP = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.08, 0.86), redCoat); topP.position.y = 0.56;
             const botP = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.08, 0.86), darkMetal); botP.position.y = -0.36;
             const sideL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.88, 0.86), redCoat); sideL.position.set(-0.84, 0.10, 0);
             const sideR = sideL.clone(); sideR.position.x = 0.84;
-            // Sturdy U-shaped tubular floor legs
+
             [-0.76, 0.76].forEach(lx => {
                 const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.06, 12), blackABS);
                 foot.rotation.x = Math.PI / 2; foot.position.set(lx, -0.56, 0);
-                const legF = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.24, 10), blackABS);
-                legF.position.set(lx, -0.44, 0.36);
+                const legF = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.22, 10), blackABS);
+                legF.position.set(lx, -0.45, 0.36);
                 const legB = legF.clone(); legB.position.z = -0.36;
                 caseG.add(foot, legF, legB);
             });
-            // Side thermostat knob + red power switch + 220V cord
+
             const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.10, 16), blackABS);
             knob.rotation.z = Math.PI / 2; knob.position.set(0.93, 0.24, 0.12);
             const sw = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, 0.10), new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xe11d48, emissiveIntensity: 0.7 }));
             sw.position.set(0.92, -0.04, 0.12);
-            const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.48, 8), blackABS);
-            cord.rotation.z = Math.PI / 3; cord.position.set(1.06, -0.32, -0.22);
+            const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.44, 8), blackABS);
+            cord.rotation.z = Math.PI / 3; cord.position.set(1.04, -0.30, -0.22);
             caseG.add(topP, botP, sideL, sideR, knob, sw, cord);
             addProtoPart(caseG, new THREE.Vector3(0, -0.38, 0));
 
             // 2) Aluminum Heat Reflector
             const reflG = new THREE.Group();
-            const refl = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.76, 0.05), chromeMat);
+            const refl = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.78, 0.05), chromeMat);
             refl.position.set(0, 0.10, -0.14);
             reflG.add(refl);
             addProtoPart(reflG, new THREE.Vector3(0, 0.04, -0.26));
 
-            // 3) Rear Axial Fan inside Protective Ring
+            // 3) Rear Intake Plate + Axial Fan flush with rear of casing (z = -0.43)
             const fanG = new THREE.Group();
-            const ring = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.03, 10, 24), blackABS);
-            ring.position.set(0, 0.10, -0.44);
-            const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.12, 16), darkMetal);
-            hub.rotation.x = Math.PI / 2; hub.position.set(0, 0.10, -0.42);
+            const rearL = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.84, 0.05), darkMetal); rearL.position.set(-0.57, 0.10, -0.41);
+            const rearR = rearL.clone(); rearR.position.x = 0.57;
+            const ring = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.032, 10, 24), blackABS);
+            ring.position.set(0, 0.10, -0.43);
+            const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.10, 16), darkMetal);
+            hub.rotation.x = Math.PI / 2; hub.position.set(0, 0.10, -0.40);
             const rearBlades = new THREE.Group();
-            rearBlades.position.set(0, 0.10, -0.42);
+            rearBlades.position.set(0, 0.10, -0.40);
             for (let b = 0; b < 5; b++) {
                 const a = (b / 5) * Math.PI * 2;
                 const bl = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.28, 0.02), steelMat);
@@ -2282,16 +2328,16 @@
                 rearBlades.add(bl);
             }
             protoFanBlades = rearBlades;
-            fanG.add(ring, hub, rearBlades);
+            fanG.add(rearL, rearR, ring, hub, rearBlades);
             addProtoPart(fanG, new THREE.Vector3(0, 0, -0.68));
 
-            // 4) Glowing Orange-Red Spiral Heating Coils / Finned ТЭН Tubes
+            // 4) Glowing Heating Coils / Finned ТЭН Tubes
             const coilG = new THREE.Group();
             protoHeaterGlowMat = new THREE.MeshStandardMaterial({
                 color: 0xf97316, emissive: 0xff4500, emissiveIntensity: 1.15, roughness: 0.3, metalness: 0.3
             });
             [-0.12, 0.10, 0.32].forEach(cy => {
-                const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 1.46, 12), protoHeaterGlowMat);
+                const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 1.48, 12), protoHeaterGlowMat);
                 tube.rotation.z = Math.PI / 2; tube.position.set(0, cy, 0.12);
                 coilG.add(tube);
                 for (let f = -6; f <= 6; f++) {
@@ -2302,14 +2348,14 @@
             });
             addProtoPart(coilG, new THREE.Vector3(0, 0.12, 0.24));
 
-            // 5) Front Horizontal Safety Louver Grille
+            // 5) Front Safety Louver Grille flush at z = +0.43
             const grilleG = new THREE.Group();
-            const gFrameT = new THREE.Mesh(new THREE.BoxGeometry(1.68, 0.07, 0.06), darkMetal); gFrameT.position.set(0, 0.50, 0.44);
-            const gFrameB = gFrameT.clone(); gFrameB.position.y = -0.30;
+            const gFrameT = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.07, 0.06), darkMetal); gFrameT.position.set(0, 0.49, 0.43);
+            const gFrameB = gFrameT.clone(); gFrameB.position.y = -0.29;
             grilleG.add(gFrameT, gFrameB);
             for (let s = 0; s < 6; s++) {
                 const slat = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.032, 0.08), darkMetal);
-                slat.position.set(0, -0.18 + s * 0.12, 0.44);
+                slat.position.set(0, -0.18 + s * 0.12, 0.43);
                 slat.rotation.x = 0.25;
                 grilleG.add(slat);
             }
@@ -2318,7 +2364,7 @@
             protoBaseCamDist = 4.1;
 
         } else if (type === 'valve') {
-            // 1) Heavy Cast-Brass T-Shaped Valve Body + Hex 3/4" BSP Ports + Thread Rings + Arrow
+            // 1) Cast-Brass Body: chamber [-0.67..-0.21]
             const bodyG = new THREE.Group();
             const chamber = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.42, 0.46, 20), brassMat);
             chamber.position.y = -0.44;
@@ -2334,64 +2380,63 @@
                 tr.rotation.y = Math.PI / 2; tr.position.set(tx, -0.44, 0);
                 bodyG.add(tr);
             });
-            // Flow direction arrow on side
             const arr = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.16, 4), darkMetal);
-            arr.rotation.z = -Math.PI / 2; arr.position.set(0.06, -0.44, 0.42);
+            arr.rotation.z = -Math.PI / 2; arr.position.set(0.06, -0.44, 0.41);
             bodyG.add(chamber, pipe, arr);
             addProtoPart(bodyG, new THREE.Vector3(0, -0.58, 0));
 
-            // 2) Black EPDM Diaphragm Membrane
+            // 2) EPDM Diaphragm flush on chamber [-0.21..-0.15]
             const diaG = new THREE.Group();
-            const epdm = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.065, 22), blackABS);
-            epdm.position.y = -0.17;
+            const epdm = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.06, 22), blackABS);
+            epdm.position.y = -0.18;
             diaG.add(epdm);
             addProtoPart(diaG, new THREE.Vector3(0, -0.22, 0));
 
-            // 3) Stainless 4-Bolt Bonnet Flange + Spring + Plunger Armature
+            // 3) 4-Bolt Bonnet Flange flush on EPDM [-0.15..-0.06] + Plunger Stem
             const armG = new THREE.Group();
             const bonnet = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.09, 0.68), steelMat);
-            bonnet.position.y = -0.06;
+            bonnet.position.y = -0.105;
             [[-0.25, -0.25], [0.25, -0.25], [-0.25, 0.25], [0.25, 0.25]].forEach(([bx, bz]) => {
-                const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.14, 6), chromeMat);
-                bolt.position.set(bx, -0.03, bz);
+                const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.13, 6), chromeMat);
+                bolt.position.set(bx, -0.08, bz);
                 armG.add(bolt);
             });
-            const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.56, 16), chromeMat);
-            stem.position.y = 0.26;
+            const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.58, 16), chromeMat);
+            stem.position.y = 0.23;
             for (let s = 0; s < 4; s++) {
                 const sp = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.018, 8, 18), chromeMat);
-                sp.rotation.x = Math.PI / 2; sp.position.y = 0.06 + s * 0.065;
+                sp.rotation.x = Math.PI / 2; sp.position.y = -0.01 + s * 0.065;
                 armG.add(sp);
             }
             armG.add(bonnet, stem);
             addProtoPart(armG, new THREE.Vector3(0, 0.06, 0));
 
-            // 4) Black Encapsulated 12V DC Solenoid Coil + Copper Core + Red Manual Override Lever
+            // 4) 12V Solenoid Coil flush on Bonnet [-0.06..+0.54]
             const coilG = new THREE.Group();
             const coilBlk = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.60, 0.66), blackABS);
-            coilBlk.position.y = 0.34;
+            coilBlk.position.y = 0.24;
             const copperCore = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.44, 18), copperMat);
-            copperCore.position.y = 0.34;
+            copperCore.position.y = 0.24;
             const topNut = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.10, 6), chromeMat);
-            topNut.position.y = 0.69;
-            const redLever = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.28, 0.08), new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.35 }));
-            redLever.position.set(-0.38, 0.18, 0); redLever.rotation.z = 0.45;
+            topNut.position.y = 0.59;
+            const redLever = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.26, 0.08), new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.35 }));
+            redLever.position.set(-0.36, 0.10, 0); redLever.rotation.z = 0.45;
             coilG.add(coilBlk, copperCore, topNut, redLever);
             addProtoPart(coilG, new THREE.Vector3(0, 0.46, 0));
 
-            // 5) DIN 43650 Connector + Cable
+            // 5) DIN 43650 Connector flush on side of Coil
             const dinG = new THREE.Group();
             const din = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.34, 0.32), darkMetal);
-            din.position.set(0.49, 0.34, 0);
+            din.position.set(0.49, 0.24, 0);
             const cab = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.42, 10), blackABS);
-            cab.position.set(0.54, 0.02, 0);
+            cab.position.set(0.54, -0.08, 0);
             dinG.add(din, cab);
             addProtoPart(dinG, new THREE.Vector3(0.56, 0.46, 0));
 
             protoBaseCamDist = 3.7;
 
         } else if (type === 'fan') {
-            // 1) Industrial Square Dark-Steel Mounting Frame + Corner Holes + Venturi Shroud
+            // 1) Square Mounting Frame [-0.12..+0.12]
             const frameG = new THREE.Group();
             const fT = 0.24;
             const bTop = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.18, fT), darkMetal); bTop.position.y = 0.80;
@@ -2401,30 +2446,30 @@
             const venturi = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.10, 12, 32), darkMetal);
             frameG.add(bTop, bBot, bL, bR, venturi);
             [[-0.78, 0.78], [0.78, 0.78], [-0.78, -0.78], [0.78, -0.78]].forEach(([hx, hy]) => {
-                const hole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, fT + 0.05, 10), chromeMat);
+                const hole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, fT + 0.04, 10), chromeMat);
                 hole.rotation.x = Math.PI / 2; hole.position.set(hx, hy, 0);
                 frameG.add(hole);
             });
             addProtoPart(frameG, new THREE.Vector3(0, 0, -0.45));
 
-            // 2) Copper-Wound Stator & Motor Struts
+            // 2) Stator & Struts flush inside rear of frame (z = -0.10)
             const statorG = new THREE.Group();
-            const stator = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.34, 20), copperMat);
-            stator.rotation.x = Math.PI / 2; stator.position.z = -0.04;
+            const stator = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.24, 20), copperMat);
+            stator.rotation.x = Math.PI / 2; stator.position.z = -0.06;
             statorG.add(stator);
             for (let s = 0; s < 4; s++) {
                 const a = (s * Math.PI) / 2 + Math.PI / 4;
-                const strut = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.72, 0.04), darkMetal);
-                strut.position.set(Math.cos(a) * 0.42, Math.sin(a) * 0.42, -0.14);
+                const strut = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.74, 0.04), darkMetal);
+                strut.position.set(Math.cos(a) * 0.42, Math.sin(a) * 0.42, -0.10);
                 strut.rotation.z = a + Math.PI / 2;
                 statorG.add(strut);
             }
             addProtoPart(statorG, new THREE.Vector3(0, 0, -0.05));
 
-            // 3) 5 Swept Aerodynamic Blades Impeller (Smoothly Rotating)
+            // 3) 5-Blade Impeller centered inside venturi (z = +0.05)
             const impG = new THREE.Group();
-            impG.position.z = 0.14;
-            const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.22, 0.16, 20), blackABS);
+            impG.position.z = 0.05;
+            const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.22, 0.14, 20), blackABS);
             hub.rotation.x = Math.PI / 2;
             impG.add(hub);
             const bladeMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.38, roughness: 0.28 });
@@ -2432,8 +2477,8 @@
                 const a = (b / 5) * Math.PI * 2;
                 const holder = new THREE.Group();
                 holder.rotation.z = a;
-                const blade = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.52, 0.032), bladeMat);
-                blade.position.set(0.04, 0.42, 0);
+                const blade = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.50, 0.032), bladeMat);
+                blade.position.set(0.04, 0.41, 0);
                 blade.rotation.y = 0.42;
                 holder.add(blade);
                 impG.add(holder);
@@ -2441,9 +2486,9 @@
             protoFanBlades = impG;
             addProtoPart(impG, new THREE.Vector3(0, 0, 0.32));
 
-            // 4) Concentric Wire Finger Guard
+            // 4) Wire Finger Guard flush on front face of frame (z = +0.15)
             const guardG = new THREE.Group();
-            guardG.position.z = 0.32;
+            guardG.position.z = 0.15;
             [0.24, 0.44, 0.64, 0.78].forEach(r => {
                 guardG.add(new THREE.Mesh(new THREE.TorusGeometry(r, 0.015, 8, 28), chromeMat));
             });
@@ -2454,9 +2499,11 @@
             }
             addProtoPart(guardG, new THREE.Vector3(0, 0, 0.68));
 
-            // 5) Side 12V Stainless Linear Actuator Cylinder + Extendable Piston Rod + Clevis Bracket
+            // 5) 12V Linear Actuator mounted cleanly to bottom of frame with brackets
             const actG = new THREE.Group();
-            actG.position.set(0, -1.08, 0);
+            actG.position.set(0, -1.03, 0);
+            const brkL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.16, 0.16), darkMetal); brkL.position.set(-0.55, 0.10, 0);
+            const brkR = brkL.clone(); brkR.position.x = 0.22;
             const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.96, 16), steelMat);
             cyl.rotation.z = Math.PI / 2; cyl.position.x = -0.18;
             const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.66, 12), chromeMat);
@@ -2464,111 +2511,119 @@
             const clevis = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.14), darkMetal);
             clevis.position.set(0.92, 0, 0);
             const motorBox = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.24, 0.20), blackABS);
-            motorBox.position.set(-0.68, -0.06, 0);
-            actG.add(cyl, rod, clevis, motorBox);
+            motorBox.position.set(-0.68, -0.05, 0);
+            actG.add(brkL, brkR, cyl, rod, clevis, motorBox);
             addProtoPart(actG, new THREE.Vector3(0, -0.42, 0.18));
 
             protoBaseCamDist = 4.3;
 
         } else if (type === 'lamp') {
-            // 1) IP67 LED Driver Box + 2 Stainless Hanging Eyebolts
+            // 1) IP67 Driver Box [0.32..0.56] + Eyebolts flush on heatsink fins
             const drvG = new THREE.Group();
             const drv = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.24, 0.36), darkMetal);
             drv.position.y = 0.44;
             drvG.add(drv);
             [-0.95, 0.95].forEach(ex => {
                 const eye = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.018, 8, 16), chromeMat);
-                eye.position.set(ex, 0.40, 0);
+                eye.position.set(ex, 0.38, 0);
                 drvG.add(eye);
             });
             addProtoPart(drvG, new THREE.Vector3(0, 0.56, 0));
 
-            // 2) Extruded Dark Anodized Aluminum Heatsink Bar with Longitudinal Cooling Fins
+            // 2) Heatsink Bar: base [0.06..0.14], fins [0.14..0.32], end caps [-0.04..0.32]
             const hsG = new THREE.Group();
             const base = new THREE.Mesh(new THREE.BoxGeometry(2.36, 0.08, 0.58), darkMetal);
-            base.position.y = 0.12;
+            base.position.y = 0.10;
             hsG.add(base);
             for (let f = 0; f < 8; f++) {
                 const fin = new THREE.Mesh(new THREE.BoxGeometry(2.32, 0.18, 0.026), darkMetal);
-                fin.position.set(0, 0.25, -0.245 + f * 0.07);
+                fin.position.set(0, 0.23, -0.245 + f * 0.07);
                 hsG.add(fin);
             }
             [-1.20, 1.20].forEach(ex => {
-                const cap = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.30, 0.62), blackABS);
-                cap.position.set(ex, 0.14, 0);
+                const cap = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.38, 0.62), blackABS);
+                cap.position.set(ex, 0.13, 0);
                 hsG.add(cap);
             });
             addProtoPart(hsG, new THREE.Vector3(0, 0.16, 0));
 
-            // 3) White Aluminum MCPCB Strip with Warm-White (4000K) & Deep-Red (660nm) SMD LEDs
+            // 3) MCPCB Strip flush against heatsink bottom [0.02..0.06] + SMD LEDs [-0.01..0.02]
             const ledG = new THREE.Group();
             const mcpcb = new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.04, 0.48), whiteUV);
-            mcpcb.position.y = 0.01;
+            mcpcb.position.y = 0.04;
             ledG.add(mcpcb);
             const mWarm = new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xfde68a, emissiveIntensity: 1.5 });
             const mRed  = new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xe11d48, emissiveIntensity: 1.9 });
             for (let r = 0; r < 3; r++) {
                 for (let c = 0; c < 11; c++) {
                     const smd = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.03, 0.085), (c + r) % 3 === 0 ? mRed : mWarm);
-                    smd.position.set(-0.98 + c * 0.196, -0.035, -0.14 + r * 0.14);
+                    smd.position.set(-0.98 + c * 0.196, 0.005, -0.14 + r * 0.14);
                     ledG.add(smd);
                 }
             }
             addProtoPart(ledG, new THREE.Vector3(0, -0.16, 0));
 
-            // 4) Silicone Gasket + Frosted Polycarbonate Optical Diffuser Lens
+            // 4) Gasket [-0.03..0.00] + Diffuser Lens [-0.10..-0.03] flush with zero air gaps
             const diffG = new THREE.Group();
             const gask = new THREE.Mesh(new THREE.BoxGeometry(2.28, 0.03, 0.50), orangeSeal);
-            gask.position.y = -0.09;
+            gask.position.y = -0.015;
             const lens = new THREE.Mesh(
                 new THREE.BoxGeometry(2.30, 0.07, 0.54),
                 new THREE.MeshStandardMaterial({ color: 0xf5d0fe, transparent: true, opacity: 0.42, roughness: 0.25, depthWrite: false, side: THREE.FrontSide })
             );
-            lens.position.y = -0.18;
+            lens.position.y = -0.065;
             diffG.add(gask, lens);
             addProtoPart(diffG, new THREE.Vector3(0, -0.56, 0));
 
             protoBaseCamDist = 4.2;
 
         } else if (type === 'base') {
-            // 1) Rear Weighted Matte Graphite ABS Base + USB-C + Vertical 868 MHz SMA Whip Antenna
+            // 1) Hollow Rear Graphite Enclosure: back wall [-0.36..-0.28], side walls [-0.28..+0.14]
             const rearG = new THREE.Group();
-            const back = new THREE.Mesh(new THREE.BoxGeometry(1.76, 1.06, 0.42), darkMetal);
-            back.position.z = -0.24;
-            const foot = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.10, 0.68), blackABS);
-            foot.position.set(0, -0.56, -0.10);
-            const usbc = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.08, 0.18), chromeMat);
-            usbc.position.set(0.90, -0.34, -0.24);
+            const backWall = new THREE.Mesh(new THREE.BoxGeometry(1.78, 1.08, 0.08), darkMetal);
+            backWall.position.z = -0.32;
+            const sL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.08, 0.42), darkMetal); sL.position.set(-0.85, 0, -0.07);
+            const sR = sL.clone(); sR.position.x = 0.85;
+            const sT = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.08, 0.42), darkMetal); sT.position.set(0, 0.50, -0.07);
+            const sB = sT.clone(); sB.position.y = -0.50;
+
+            // Full-depth weighted rubberized foot spanning rear + front bezel [-0.36..+0.30]
+            const foot = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.10, 0.66), blackABS);
+            foot.position.set(0, -0.59, -0.03);
+
+            // Side USB-C port + Top SMA 868 MHz Whip Antenna
+            const usbc = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.08, 0.18), chromeMat);
+            usbc.position.set(0.90, -0.32, -0.10);
             const sma = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.14, 6), brassMat);
-            sma.position.set(0.64, 0.60, -0.24);
-            const whip = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.052, 1.15, 14), blackABS);
-            whip.position.set(0.64, 1.24, -0.24);
-            rearG.add(back, foot, usbc, sma, whip);
+            sma.position.set(0.62, 0.61, -0.10);
+            const whip = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.05, 1.12, 14), blackABS);
+            whip.position.set(0.62, 1.24, -0.10);
+            rearG.add(backWall, sL, sR, sT, sB, foot, usbc, sma, whip);
             addProtoPart(rearG, new THREE.Vector3(0, 0, -0.58));
 
-            // 2) Main PCB + ESP32 + SX1262 + Brass Piezo Buzzer Disc + Li-Po Pouch Battery
+            // 2) Internal PCB + ESP32 + SX1262 + Piezo + Li-Po cleanly seated inside cavity [-0.24..+0.09]
             const pcbG = new THREE.Group();
-            const pcb = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.86, 0.05), greenPcb);
-            pcb.position.z = 0.02;
-            const esp = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.40, 0.06), chromeMat);
-            esp.position.set(-0.42, 0.12, 0.08);
-            const sx = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, 0.06), brassMat);
-            sx.position.set(0.44, 0.14, 0.08);
-            const piezo = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.06, 20), brassMat);
-            piezo.rotation.x = Math.PI / 2; piezo.position.set(0, -0.18, 0.09);
             const lipo = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.46, 0.10), steelMat);
-            lipo.position.set(0, 0.08, -0.09);
-            pcbG.add(pcb, esp, sx, piezo, lipo);
+            lipo.position.set(0, 0.06, -0.16);
+            const pcb = new THREE.Mesh(new THREE.BoxGeometry(1.54, 0.86, 0.05), greenPcb);
+            pcb.position.z = -0.03;
+            const esp = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.40, 0.06), chromeMat);
+            esp.position.set(-0.42, 0.12, 0.025);
+            const sx = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, 0.06), brassMat);
+            sx.position.set(0.44, 0.14, 0.025);
+            const piezo = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.055, 20), brassMat);
+            piezo.rotation.x = Math.PI / 2; piezo.position.set(0, -0.18, 0.025);
+            pcbG.add(lipo, pcb, esp, sx, piezo);
             addProtoPart(pcbG, new THREE.Vector3(0, 0, 0.04));
 
-            // 3) Tilted Front Bezel + IPS Display + Perforated Buzzer Grille + Large Red "СБРОС ТРЕВОГИ" Button + RGB Strip
+            // 3) Front Bezel flush against rear enclosure [+0.14..+0.30] + flush IPS, Grille, Button, RGB
             const frontG = new THREE.Group();
-            const bezel = new THREE.Mesh(new THREE.BoxGeometry(1.80, 1.10, 0.18), darkGrayIP);
-            bezel.position.z = 0.28;
+            const bezel = new THREE.Mesh(new THREE.BoxGeometry(1.80, 1.10, 0.16), darkGrayIP);
+            bezel.position.z = 0.22;
             frontG.add(bezel);
 
             const scrFrame = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.62, 0.04), blackABS);
-            scrFrame.position.set(-0.28, 0.14, 0.39);
+            scrFrame.position.set(-0.28, 0.14, 0.32);
             const ips = new THREE.Mesh(
                 new THREE.PlaneGeometry(0.96, 0.52),
                 new THREE.MeshBasicMaterial({
@@ -2576,35 +2631,32 @@
                     polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
                 })
             );
-            ips.position.set(-0.28, 0.14, 0.435);
+            ips.position.set(-0.28, 0.14, 0.343);
             frontG.add(scrFrame, ips);
 
-            // Perforated piezo buzzer grille
             for (let gx = -1; gx <= 1; gx++) {
                 for (let gy = -1; gy <= 1; gy++) {
-                    const dot = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.03, 10), blackABS);
+                    const dot = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.02, 10), blackABS);
                     dot.rotation.x = Math.PI / 2;
-                    dot.position.set(-0.44 + gx * 0.11, -0.32 + gy * 0.09, 0.395);
+                    dot.position.set(-0.44 + gx * 0.11, -0.32 + gy * 0.09, 0.308);
                     frontG.add(dot);
                 }
             }
 
-            // Large Red "СБРОС ТРЕВОГИ" button
-            const btnRing = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.06, 20), blackABS);
-            btnRing.rotation.x = Math.PI / 2; btnRing.position.set(0.54, -0.02, 0.40);
+            const btnRing = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.05, 20), blackABS);
+            btnRing.rotation.x = Math.PI / 2; btnRing.position.set(0.54, -0.02, 0.325);
             const redBtn = new THREE.Mesh(
-                new THREE.CylinderGeometry(0.18, 0.19, 0.11, 20),
+                new THREE.CylinderGeometry(0.18, 0.19, 0.10, 20),
                 new THREE.MeshStandardMaterial({ color: 0xe11d48, emissive: 0x9f1239, emissiveIntensity: 0.45, roughness: 0.3 })
             );
-            redBtn.rotation.x = Math.PI / 2; redBtn.position.set(0.54, -0.02, 0.46);
+            redBtn.rotation.x = Math.PI / 2; redBtn.position.set(0.54, -0.02, 0.375);
             frontG.add(btnRing, redBtn);
 
-            // RGB Status LED Strip
             const rgbStrip = new THREE.Mesh(
-                new THREE.BoxGeometry(1.56, 0.05, 0.04),
+                new THREE.BoxGeometry(1.56, 0.05, 0.03),
                 new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x10b981, emissiveIntensity: 1.5 })
             );
-            rgbStrip.position.set(0, -0.47, 0.39);
+            rgbStrip.position.set(0, -0.46, 0.315);
             frontG.add(rgbStrip);
             addProtoPart(frontG, new THREE.Vector3(0, 0, 0.62));
 
@@ -2663,6 +2715,7 @@
     }
 
     let histAccum = 0;
+    let edgeAccum = 0;
     function stepSimulation(dt) {
         const simDeltaMin = dt * 2.2 * appState.simSpeed;
         appState.simMinutes = (appState.simMinutes + simDeltaMin) % 1440;
@@ -2682,7 +2735,9 @@
             appState.battery = Math.max(0, appState.battery - simDeltaMin * 0.15);
         }
 
-        if (appState.autoMode && appState.controlLoopFn) {
+        edgeAccum += dt;
+        if (appState.autoMode && appState.controlLoopFn && edgeAccum >= 0.4) {
+            edgeAccum = 0;
             const sensors = {
                 airTemp: appState.airTemp, airHum: appState.airHum,
                 vpd: appState.vpd, dewPoint: appState.dewPoint,
@@ -2977,6 +3032,9 @@
     // =========================================================================
 
     function switchTab(tabName) {
+        if (tabName !== 'device' && appState.protoExpanded) {
+            document.getElementById('btn-proto-expand')?.click();
+        }
         document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
         document.getElementById('tab-' + tabName).classList.remove('hidden');
         document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -3072,17 +3130,25 @@
         plot('t', 0, 42, '#fbbf24');
     }
 
+    function setTextIfChanged(el, val) {
+        if (el && el.textContent !== val) el.textContent = val;
+    }
+
+    function setClassIfChanged(el, cls) {
+        if (el && el.className !== cls) el.className = cls;
+    }
+
     function updateLiveUI() {
         const clk = formatClock();
         const hour = appState.simMinutes / 60;
-        document.getElementById('hdr-clock').textContent = clk;
-        document.getElementById('phone-time').textContent = clk;
-        document.getElementById('hdr-time-icon').textContent = (hour >= 6 && hour < 20) ? '☀️' : '🌙';
-        document.getElementById('hdr-outdoor').textContent = (appState.outdoorTemp >= 0 ? '+' : '') + appState.outdoorTemp.toFixed(1) + '°C';
+        setTextIfChanged(document.getElementById('hdr-clock'), clk);
+        setTextIfChanged(document.getElementById('phone-time'), clk);
+        setTextIfChanged(document.getElementById('hdr-time-icon'), (hour >= 6 && hour < 20) ? '☀️' : '🌙');
+        setTextIfChanged(document.getElementById('hdr-outdoor'), (appState.outdoorTemp >= 0 ? '+' : '') + appState.outdoorTemp.toFixed(1) + '°C');
 
         const battStr = Math.round(appState.battery) + '%';
-        document.getElementById('hdr-battery').textContent = battStr;
-        document.getElementById('phone-ups-mini').textContent = battStr;
+        setTextIfChanged(document.getElementById('hdr-battery'), battStr);
+        setTextIfChanged(document.getElementById('phone-ups-mini'), battStr);
 
         const pBadge = document.getElementById('hdr-power-badge');
         const pDot   = document.getElementById('hdr-power-dot');
@@ -3090,37 +3156,37 @@
         const phUps  = document.getElementById('ph-ups');
 
         if (appState.power220V) {
-            pBadge.className = 'flex items-center gap-1 bg-emerald-950/60 border border-emerald-500/40 rounded-lg px-2 py-1 text-[11px] sm:text-xs whitespace-nowrap shrink-0';
-            pDot.className = 'w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-400 shrink-0';
-            pText.className = 'font-medium text-emerald-300';
-            pText.textContent = '220В';
-            phUps.textContent = '220В • ' + battStr;
-            phUps.className = 'text-base font-mono font-bold text-emerald-300 mt-0.5';
+            setClassIfChanged(pBadge, 'flex items-center gap-1 bg-emerald-950/60 border border-emerald-500/40 rounded-lg px-2 py-1 text-[11px] sm:text-xs whitespace-nowrap shrink-0');
+            setClassIfChanged(pDot, 'w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-400 shrink-0');
+            setClassIfChanged(pText, 'font-medium text-emerald-300');
+            setTextIfChanged(pText, '220В');
+            setTextIfChanged(phUps, '220В • ' + battStr);
+            setClassIfChanged(phUps, 'text-base font-mono font-bold text-emerald-300 mt-0.5');
         } else {
-            pBadge.className = 'flex items-center gap-1 bg-rose-950/75 border border-rose-500/60 rounded-lg px-2 py-1 text-[11px] sm:text-xs whitespace-nowrap shrink-0';
-            pDot.className = 'w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-rose-500 shrink-0';
-            pText.className = 'font-medium text-rose-300';
-            pText.textContent = 'ИБП';
-            phUps.textContent = 'ИБП • ' + battStr;
-            phUps.className = 'text-base font-mono font-bold text-rose-400 mt-0.5';
+            setClassIfChanged(pBadge, 'flex items-center gap-1 bg-rose-950/75 border border-rose-500/60 rounded-lg px-2 py-1 text-[11px] sm:text-xs whitespace-nowrap shrink-0');
+            setClassIfChanged(pDot, 'w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-rose-500 shrink-0');
+            setClassIfChanged(pText, 'font-medium text-rose-300');
+            setTextIfChanged(pText, 'ИБП');
+            setTextIfChanged(phUps, 'ИБП • ' + battStr);
+            setClassIfChanged(phUps, 'text-base font-mono font-bold text-rose-400 mt-0.5');
         }
 
-        document.getElementById('ph-air-temp').textContent = appState.airTemp.toFixed(1) + '°C';
-        document.getElementById('ph-air-hum').textContent  = appState.airHum.toFixed(1) + '%';
-        document.getElementById('ph-vpd').textContent      = appState.vpd.toFixed(2) + ' кПа';
-        document.getElementById('ph-dew').textContent      = appState.dewPoint.toFixed(1) + '°C';
-        document.getElementById('ph-soil').textContent     = appState.soilMoisture.toFixed(1) + '%';
+        setTextIfChanged(document.getElementById('ph-air-temp'), appState.airTemp.toFixed(1) + '°C');
+        setTextIfChanged(document.getElementById('ph-air-hum'), appState.airHum.toFixed(1) + '%');
+        setTextIfChanged(document.getElementById('ph-vpd'), appState.vpd.toFixed(2) + ' кПа');
+        setTextIfChanged(document.getElementById('ph-dew'), appState.dewPoint.toFixed(1) + '°C');
+        setTextIfChanged(document.getElementById('ph-soil'), appState.soilMoisture.toFixed(1) + '%');
 
         const vpdTag = document.getElementById('ph-vpd-tag');
         if (appState.vpd < 0.5) {
-            vpdTag.textContent = 'Сыро';
-            vpdTag.className = 'text-[9.5px] px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 font-medium';
+            setTextIfChanged(vpdTag, 'Сыро');
+            setClassIfChanged(vpdTag, 'text-[9.5px] px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 font-medium');
         } else if (appState.vpd > 1.45) {
-            vpdTag.textContent = 'Сухо';
-            vpdTag.className = 'text-[9.5px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-medium';
+            setTextIfChanged(vpdTag, 'Сухо');
+            setClassIfChanged(vpdTag, 'text-[9.5px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-medium');
         } else {
-            vpdTag.textContent = 'Норма';
-            vpdTag.className = 'text-[9.5px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-medium';
+            setTextIfChanged(vpdTag, 'Норма');
+            setClassIfChanged(vpdTag, 'text-[9.5px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-medium');
         }
 
         ['heater', 'irrigation', 'vent', 'light'].forEach(k => {
@@ -3129,16 +3195,18 @@
             if (!tr || !sb) return;
             const on = appState.relays[k];
             const noPower = (!appState.power220V && k !== 'irrigation');
-            tr.classList.toggle('on', on && !noPower);
+            const isOnVisual = on && !noPower;
+            if (tr.classList.contains('on') !== isOnVisual) tr.classList.toggle('on', isOnVisual);
+
             if (noPower && on) {
-                sb.textContent = 'Нет 220В (ждёт сеть)';
-                sb.className = 'text-[10.5px] text-rose-400';
+                setTextIfChanged(sb, 'Нет 220В (ждёт сеть)');
+                setClassIfChanged(sb, 'text-[10.5px] text-rose-400');
             } else if (on) {
-                sb.textContent = 'Активно';
-                sb.className = 'text-[10.5px] text-emerald-400 font-medium';
+                setTextIfChanged(sb, 'Активно');
+                setClassIfChanged(sb, 'text-[10.5px] text-emerald-400 font-medium');
             } else {
-                sb.textContent = (k === 'irrigation' ? '12В ИБП' : '220В') + ' • Выкл';
-                sb.className = 'text-[10.5px] text-slate-400';
+                setTextIfChanged(sb, (k === 'irrigation' ? '12В ИБП' : '220В') + ' • Выкл');
+                setClassIfChanged(sb, 'text-[10.5px] text-slate-400');
             }
         });
     }
@@ -3397,7 +3465,7 @@
             addEdgeLog('Расстановка оборудования сброшена');
         });
 
-        // Prototype Viewer Explode & Reset View
+        // Prototype Viewer: Explode, Auto-Rotate, Expand & Reset View
         const btnExp = document.getElementById('btn-proto-explode');
         btnExp.addEventListener('click', () => {
             appState.protoExploded = !appState.protoExploded;
@@ -3405,6 +3473,38 @@
             resetProtoCameraView(false);
         });
         document.getElementById('btn-proto-reset').addEventListener('click', () => resetProtoCameraView(true));
+
+        const btnProtoRotate = document.getElementById('btn-proto-rotate');
+        btnProtoRotate.addEventListener('click', () => {
+            appState.protoAutoRotate = !appState.protoAutoRotate;
+            if (protoControls) protoControls.autoRotate = appState.protoAutoRotate;
+            btnProtoRotate.textContent = appState.protoAutoRotate ? '⏸ Вращение' : '▶ Вращение';
+            btnProtoRotate.className = appState.protoAutoRotate
+                ? 'px-2 py-1 rounded-lg text-[10.5px] font-medium bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/45 backdrop-blur transition whitespace-nowrap'
+                : 'px-2 py-1 rounded-lg text-[10.5px] font-medium bg-slate-900/85 hover:bg-slate-800 text-slate-300 border border-slate-700/80 backdrop-blur transition whitespace-nowrap';
+        });
+
+        const protoContainer = document.getElementById('proto-canvas-container');
+        const protoBackdrop = document.getElementById('proto-backdrop');
+        const sidePanel = document.getElementById('side-panel');
+        const btnProtoExpand = document.getElementById('btn-proto-expand');
+
+        function setProtoExpanded(expanded) {
+            appState.protoExpanded = expanded;
+            protoContainer.classList.toggle('proto-expanded', expanded);
+            protoBackdrop.classList.toggle('active', expanded);
+            sidePanel.classList.toggle('proto-modal-open', expanded);
+            btnProtoExpand.textContent = expanded ? '⤡ Свернуть' : '⤢';
+            btnProtoExpand.title = expanded ? 'Свернуть просмотрщик' : 'Развернуть просмотрщик';
+            resizeProtoCanvas();
+            requestAnimationFrame(() => resizeProtoCanvas());
+        }
+
+        btnProtoExpand.addEventListener('click', () => setProtoExpanded(!appState.protoExpanded));
+        protoBackdrop.addEventListener('click', () => setProtoExpanded(false));
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && appState.protoExpanded) setProtoExpanded(false);
+        });
 
         // Edge Code Presets & Upload
         const editor = document.getElementById('edge-editor');
@@ -3432,6 +3532,7 @@
     // =========================================================================
 
     const clock = new THREE.Clock();
+    let uiAccum = 0;
 
     function animate() {
         requestAnimationFrame(animate);
@@ -3440,7 +3541,12 @@
 
         stepSimulation(dt);
         update3DSceneVisuals(dt, elapsed);
-        updateLiveUI();
+
+        uiAccum += dt;
+        if (uiAccum >= 0.15) {
+            uiAccum = 0;
+            updateLiveUI();
+        }
 
         controls.update();
         renderer.render(scene, camera);

@@ -1,0 +1,3475 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>AgroNode IP65 — 3D Цифровой Двойник Agro-IoT Теплицы</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <!-- Three.js r128 & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        * { box-sizing: border-box; }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+            background-color: #0b1120;
+            color: #e2e8f0;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            overflow: hidden;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior: none;
+        }
+
+        /* Root App Shell: 100dvh with 100vh fallback */
+        #app-shell {
+            display: flex;
+            flex-direction: column;
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+            background: #0b1120;
+        }
+
+        /* Top Header: Clean Flex Layout, Zero Overlap */
+        #top-header {
+            height: 52px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            padding: 0 10px;
+            background: rgba(15, 23, 42, 0.96);
+            border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+            z-index: 40;
+        }
+
+        /* Main Workspace Split */
+        #workspace {
+            display: flex;
+            flex: 1;
+            min-height: 0;
+            width: 100%;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* 3D Greenhouse Viewport Container (No slow CSS height transition to prevent canvas desync) */
+        #viewport-wrap {
+            flex: 1;
+            min-width: 0;
+            min-height: 0;
+            position: relative;
+            background: #0b1120;
+        }
+
+        #canvas-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #canvas-container canvas {
+            display: block;
+            width: 100% !important;
+            height: 100% !important;
+            touch-action: none;
+            outline: none;
+        }
+
+        /* Desktop Sidebar (>= 860px) */
+        #side-panel {
+            width: 400px;
+            flex-shrink: 0;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            background: #111827;
+            border-left: 1px solid rgba(148, 163, 184, 0.16);
+            z-index: 25;
+            min-height: 0;
+        }
+
+        #panel-scroll {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 12px;
+            padding-bottom: calc(14px + env(safe-area-inset-bottom));
+        }
+
+        .desktop-only { display: flex; }
+        .mobile-only { display: none; }
+
+        /* Desktop Smartphone Mockup Frame (Tab 1) */
+        .phone-shell {
+            background: linear-gradient(145deg, #1e293b 0%, #0f172a 100%);
+            border: 3px solid #334155;
+            border-radius: 32px;
+            box-shadow: 0 22px 45px -16px rgba(0, 0, 0, 0.8), inset 0 0 0 1px rgba(255,255,255,0.05);
+            padding: 9px;
+            max-width: 356px;
+            margin: 0 auto;
+        }
+        .phone-screen {
+            background: #090e1a;
+            border-radius: 23px;
+            overflow: hidden;
+            border: 1px solid rgba(148, 163, 184, 0.14);
+        }
+        .phone-chrome-bar { display: flex; }
+        .phone-home-bar { display: flex; }
+
+        /* 3D Prototype Viewer Container */
+        #proto-canvas-container {
+            width: 100%;
+            height: 270px;
+            position: relative;
+            background: radial-gradient(circle at 50% 42%, #1a2942 0%, #080d18 100%);
+            border-radius: 14px;
+            overflow: hidden;
+            border: 1px solid rgba(148, 163, 184, 0.2);
+        }
+        #proto-canvas-container canvas {
+            display: block;
+            width: 100% !important;
+            height: 100% !important;
+            touch-action: none;
+            outline: none;
+        }
+
+        /* ================= MOBILE LAYOUT (< 860px) ================= */
+        @media (max-width: 859px) {
+            #top-header {
+                height: 48px;
+                padding: 0 10px;
+                gap: 6px;
+            }
+            .desktop-only { display: none !important; }
+            .mobile-only { display: flex; }
+
+            #workspace {
+                flex-direction: column;
+            }
+            #viewport-wrap {
+                flex: none;
+                width: 100%;
+                height: 42%;
+            }
+            #viewport-wrap.expanded-3d {
+                height: 72%;
+            }
+
+            #side-panel {
+                width: 100%;
+                flex: 1;
+                height: auto;
+                min-height: 0;
+                border-left: none;
+                border-top: 1px solid rgba(148, 163, 184, 0.2);
+            }
+
+            #panel-scroll {
+                padding: 10px 12px calc(18px + env(safe-area-inset-bottom)) 12px;
+            }
+
+            /* Frameless native full-width UI on mobile (No phone-inside-phone) */
+            .phone-shell {
+                background: transparent;
+                border: none;
+                border-radius: 0;
+                box-shadow: none;
+                padding: 0;
+                max-width: none;
+                margin: 0;
+            }
+            .phone-screen {
+                background: transparent;
+                border-radius: 0;
+                border: none;
+            }
+            .phone-chrome-bar,
+            .phone-home-bar {
+                display: none !important;
+            }
+            .phone-app-body {
+                padding: 8px 0 0 0 !important;
+            }
+            .phone-url-bar {
+                border-radius: 12px;
+                border: 1px solid rgba(148, 163, 184, 0.14);
+            }
+
+            #proto-canvas-container {
+                height: 245px;
+            }
+
+            #links-legend {
+                display: none;
+            }
+            #links-legend.mobile-open {
+                display: block;
+                bottom: auto;
+                left: auto;
+                top: 48px;
+                right: 10px;
+            }
+        }
+
+        .glass {
+            background: rgba(15, 23, 42, 0.88);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+        }
+
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.35); }
+        ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.45); border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(16, 185, 129, 0.65); }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        .toggle-track {
+            width: 44px;
+            height: 24px;
+            border-radius: 9999px;
+            background: #334155;
+            position: relative;
+            transition: background 0.2s ease;
+            flex-shrink: 0;
+        }
+        .toggle-track.on { background: #10b981; }
+        .toggle-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 9999px;
+            background: #ffffff;
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            transition: transform 0.2s ease;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.45);
+        }
+        .toggle-track.on .toggle-thumb { transform: translateX(20px); }
+
+        .code-editor {
+            font-family: 'JetBrains Mono', ui-monospace, monospace;
+            font-size: 12px;
+            line-height: 1.5;
+            tab-size: 2;
+        }
+
+        @keyframes pulse-ring {
+            0% { transform: scale(0.85); opacity: 0.9; }
+            100% { transform: scale(2.15); opacity: 0; }
+        }
+        .pulse-dot::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 9999px;
+            background: inherit;
+            animation: pulse-ring 1.6s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+    </style>
+</head>
+<body>
+
+<div id="app-shell">
+
+    <!-- ================= TOP BAR (ZERO-OVERLAP FLEX) ================= -->
+    <header id="top-header">
+        <!-- LEFT CLUSTER: Logo + Compact Status Pills -->
+        <div class="flex items-center gap-1.5 min-w-0">
+            <!-- Brand -->
+            <div class="flex items-center gap-1.5 shrink-0 whitespace-nowrap">
+                <div class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow shadow-emerald-950/60 shrink-0">
+                    <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+                    </svg>
+                </div>
+                <span class="text-xs sm:text-sm font-bold tracking-tight text-white whitespace-nowrap">
+                    AgroNode<span class="hidden sm:inline text-emerald-400"> IP65</span>
+                </span>
+            </div>
+
+            <!-- Desktop Clock + Speed -->
+            <div class="desktop-only items-center gap-1.5 bg-slate-900 border border-slate-800 rounded-lg px-2 py-1 text-xs shrink-0 whitespace-nowrap">
+                <span id="hdr-time-icon">☀️</span>
+                <span id="hdr-clock" class="font-mono font-semibold text-white">11:30</span>
+                <button id="btn-speed-desktop" class="ml-1 px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 font-mono text-[10px] hover:bg-emerald-500/25 transition" title="Скорость симуляции">1x</button>
+            </div>
+
+            <!-- Outdoor Temp Pill -->
+            <div class="flex items-center gap-1 bg-slate-900 border border-slate-800 rounded-lg px-2 py-1 text-[11px] sm:text-xs whitespace-nowrap shrink-0">
+                <span class="text-slate-400 hidden lg:inline">Улица:</span>
+                <span id="hdr-outdoor" class="font-mono font-semibold text-sky-300">+19.5°C</span>
+            </div>
+
+            <!-- Power / UPS Pill -->
+            <div id="hdr-power-badge" class="flex items-center gap-1 bg-emerald-950/60 border border-emerald-500/40 rounded-lg px-2 py-1 text-[11px] sm:text-xs whitespace-nowrap shrink-0">
+                <span id="hdr-power-dot" class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-400 shrink-0"></span>
+                <span id="hdr-power-text" class="font-medium text-emerald-300">220В</span>
+                <span id="hdr-battery" class="font-mono text-[10.5px] text-slate-200 pl-1 border-l border-slate-700/70">100%</span>
+            </div>
+        </div>
+
+        <!-- RIGHT CLUSTER: DESKTOP (>= 860px) -->
+        <div class="desktop-only items-center gap-1.5 shrink-0">
+            <button id="btn-links-desktop" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 transition whitespace-nowrap shrink-0">
+                ⚡ Связи
+            </button>
+            <div class="h-4 w-px bg-slate-800 mx-0.5"></div>
+            <button data-stress="freeze" class="stress-btn px-2 py-1.5 rounded-lg text-[11px] font-medium bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 transition whitespace-nowrap shrink-0">
+                ❄️ Заморозок -10°C
+            </button>
+            <button data-stress="heat" class="stress-btn px-2 py-1.5 rounded-lg text-[11px] font-medium bg-orange-500/15 hover:bg-orange-500/25 text-orange-300 border border-orange-500/30 transition whitespace-nowrap shrink-0">
+                🔥 Жара +38°C
+            </button>
+            <button data-stress="powercut" class="stress-btn px-2 py-1.5 rounded-lg text-[11px] font-medium bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 transition whitespace-nowrap shrink-0">
+                ⚡ Обрыв 220В
+            </button>
+            <button data-stress="normal" class="stress-btn px-2 py-1.5 rounded-lg text-[11px] font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition whitespace-nowrap shrink-0">
+                ✓ Норма
+            </button>
+        </div>
+
+        <!-- RIGHT CLUSTER: MOBILE (< 860px) — ONLY "Тесты ▾" BUTTON (Zero Overlap!) -->
+        <div class="mobile-only items-center shrink-0">
+            <button id="btn-mobile-tests" class="h-8 px-2.5 rounded-lg text-[11px] font-semibold bg-slate-800 active:bg-slate-700 text-slate-100 border border-slate-700 flex items-center gap-1 shrink-0 whitespace-nowrap transition">
+                <span>Тесты</span>
+                <span class="text-slate-400 text-[10px]">▾</span>
+            </button>
+
+            <!-- Floating Mobile Tests Popover -->
+            <div id="mobile-tests-popover" class="hidden fixed top-[52px] right-2.5 w-60 glass rounded-2xl p-2.5 shadow-2xl border border-slate-700/80 z-50 space-y-2">
+                <div class="flex items-center justify-between px-1 pb-1.5 border-b border-slate-800">
+                    <span class="text-[11px] font-semibold text-slate-300">Сценарии и скорость</span>
+                    <button id="btn-speed-mobile" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-mono text-[11px] font-semibold whitespace-nowrap">
+                        1x
+                    </button>
+                </div>
+                <div class="grid grid-cols-1 gap-1.5">
+                    <button data-stress="freeze" class="stress-btn w-full min-h-[40px] px-3 rounded-xl text-xs font-medium bg-sky-500/15 active:bg-sky-500/30 text-sky-300 border border-sky-500/30 text-left flex items-center gap-2">
+                        <span>❄️</span><span>Заморозок -10°C</span>
+                    </button>
+                    <button data-stress="heat" class="stress-btn w-full min-h-[40px] px-3 rounded-xl text-xs font-medium bg-orange-500/15 active:bg-orange-500/30 text-orange-300 border border-orange-500/30 text-left flex items-center gap-2">
+                        <span>🔥</span><span>Жара +38°C</span>
+                    </button>
+                    <button data-stress="powercut" class="stress-btn w-full min-h-[40px] px-3 rounded-xl text-xs font-medium bg-rose-500/15 active:bg-rose-500/30 text-rose-300 border border-rose-500/30 text-left flex items-center gap-2">
+                        <span>⚡</span><span>Обрыв 220В (ИБП)</span>
+                    </button>
+                    <button data-stress="normal" class="stress-btn w-full min-h-[40px] px-3 rounded-xl text-xs font-medium bg-slate-800 active:bg-slate-700 text-slate-100 border border-slate-700 text-left flex items-center gap-2">
+                        <span>✓</span><span>Норма (Сброс)</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ================= MAIN WORKSPACE ================= -->
+    <div id="workspace">
+
+        <!-- 3D GREENHOUSE VIEWPORT -->
+        <main id="viewport-wrap">
+            <div id="canvas-container"></div>
+
+            <!-- Mobile Floating Top-Right Controls: "⚡ Связи" + "?" Legend (Moved out of header!) -->
+            <div class="mobile-only absolute top-2.5 right-2.5 z-30 items-center gap-1.5">
+                <button id="btn-links-mobile" class="h-8 px-2.5 rounded-full glass text-[11px] font-semibold text-emerald-300 border-emerald-500/45 flex items-center gap-1 shadow-lg whitespace-nowrap active:scale-95 transition">
+                    <span>⚡</span><span>Связи</span>
+                </button>
+                <button id="btn-mobile-legend" class="w-8 h-8 rounded-full glass flex items-center justify-center text-xs font-bold text-slate-200 active:bg-slate-700 shadow-lg shrink-0" title="Легенда связей">
+                    ?
+                </button>
+            </div>
+
+            <!-- Compact LoRa Alarm Toast (Top-Left) -->
+            <div id="scene-alarm-toast" class="hidden absolute top-2.5 left-2.5 max-w-[65%] sm:max-w-sm z-20 bg-rose-950/92 border border-rose-500/70 backdrop-blur-md rounded-xl px-2.5 py-2 shadow-2xl flex items-center gap-2">
+                <span class="relative w-2.5 h-2.5 rounded-full bg-rose-500 pulse-dot shrink-0"></span>
+                <div class="min-w-0 flex-1">
+                    <div class="text-[9.5px] font-bold uppercase tracking-wider text-rose-300 leading-tight">LoRa 868 МГц → Дом</div>
+                    <div id="scene-alarm-text" class="text-[11px] sm:text-xs text-white truncate">Авария</div>
+                </div>
+            </div>
+
+            <!-- Active Placement / Delete Mode Banner -->
+            <div id="placement-banner" class="hidden absolute bottom-12 sm:top-3 sm:bottom-auto left-2.5 right-2.5 sm:right-auto z-25 bg-emerald-950/92 border border-emerald-500/60 backdrop-blur-md rounded-xl px-3 py-2 shadow-xl flex items-center justify-between gap-2.5">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span id="placement-banner-icon" class="text-base shrink-0">📍</span>
+                    <div class="min-w-0">
+                        <div id="placement-banner-title" class="text-xs font-bold text-emerald-300 truncate">Режим расстановки</div>
+                        <div id="placement-banner-sub" class="text-[10.5px] text-slate-200 truncate">Нажмите внутри теплицы</div>
+                    </div>
+                </div>
+                <button id="btn-cancel-placement" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-white font-semibold shrink-0">Готово</button>
+            </div>
+
+            <!-- 3D Links Legend (Desktop bottom-left, Mobile toggled popover) -->
+            <div id="links-legend" class="absolute bottom-3 left-3 z-30 glass rounded-xl px-3 py-2 text-[11px] space-y-1 shadow-xl">
+                <div class="flex items-center gap-2"><span class="w-2.5 h-1 rounded-full bg-amber-400"></span><span class="text-slate-200">220В Силовые</span></div>
+                <div class="flex items-center gap-2"><span class="w-2.5 h-1 rounded-full bg-cyan-400"></span><span class="text-slate-200">I2C / RS-485</span></div>
+                <div class="flex items-center gap-2"><span class="w-2.5 h-1 rounded-full bg-emerald-400"></span><span class="text-slate-200">LoRa 868 МГц</span></div>
+                <div class="flex items-center gap-2"><span class="w-2.5 h-1 rounded-full bg-violet-400"></span><span class="text-slate-200">Wi-Fi AP</span></div>
+            </div>
+
+            <!-- Mobile Viewport Expand Pill (Bottom-Right of 3D Canvas) -->
+            <button id="btn-expand-3d" class="mobile-only absolute bottom-2.5 right-2.5 z-30 glass px-3 py-1.5 rounded-full text-[11px] font-semibold text-emerald-300 border-emerald-500/40 items-center gap-1.5 shadow-lg active:scale-95 transition">
+                <span id="expand-3d-icon">⤢</span>
+                <span id="expand-3d-label">Развернуть 3D</span>
+            </button>
+
+            <!-- Desktop Hover Tooltip -->
+            <div id="hover-tooltip" class="hidden fixed z-50 glass rounded-lg px-2.5 py-1.5 shadow-2xl border border-emerald-500/40 pointer-events-none">
+                <div id="tooltip-title" class="text-xs font-bold text-white"></div>
+                <div id="tooltip-sub" class="text-[10px] text-emerald-300"></div>
+            </div>
+        </main>
+
+        <!-- CONTROL PANEL (SIDEBAR ON DESKTOP, BOTTOM SHEET ON MOBILE) -->
+        <aside id="side-panel">
+            <!-- Sticky 4-Tab Bar -->
+            <nav class="grid grid-cols-4 gap-1 p-1.5 bg-[#0b1120] border-b border-slate-800 shrink-0">
+                <button data-tab="monitor" class="tab-btn min-h-[44px] px-1 py-1.5 rounded-xl text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 flex flex-col items-center justify-center gap-0.5 transition">
+                    <span class="text-sm leading-none">📱</span><span>Мониторинг</span>
+                </button>
+                <button data-tab="beds" class="tab-btn min-h-[44px] px-1 py-1.5 rounded-xl text-[11px] font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent flex flex-col items-center justify-center gap-0.5 transition">
+                    <span class="text-sm leading-none">🌱</span><span>Клумбы</span>
+                </button>
+                <button data-tab="device" class="tab-btn min-h-[44px] px-1 py-1.5 rounded-xl text-[11px] font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent flex flex-col items-center justify-center gap-0.5 transition">
+                    <span class="text-sm leading-none">🔧</span><span>Устройство</span>
+                </button>
+                <button data-tab="code" class="tab-btn min-h-[44px] px-1 py-1.5 rounded-xl text-[11px] font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent flex flex-col items-center justify-center gap-0.5 transition">
+                    <span class="text-sm leading-none">💻</span><span>Код Edge</span>
+                </button>
+            </nav>
+
+            <!-- Scrollable Panel Body -->
+            <div id="panel-scroll" class="space-y-3">
+
+                <!-- ==================== TAB 1: MONITORING ==================== -->
+                <section id="tab-monitor" class="tab-panel">
+                    <div class="phone-shell">
+                        <div class="phone-screen">
+                            <!-- Phone Top Bar (Desktop Only) -->
+                            <div class="phone-chrome-bar px-3.5 pt-2 pb-1.5 items-center justify-between text-[10px] text-slate-300 bg-[#0d1424]">
+                                <span id="phone-time" class="font-mono font-semibold">11:30</span>
+                                <div class="w-16 h-3.5 rounded-full bg-black border border-slate-800 flex items-center justify-end px-1.5">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500/75"></span>
+                                </div>
+                                <div class="flex items-center gap-1 font-mono">
+                                    <span class="text-emerald-400">Wi-Fi</span>
+                                    <span id="phone-ups-mini">100%</span>
+                                </div>
+                            </div>
+
+                            <!-- Local Offline Web UI Bar -->
+                            <div class="phone-url-bar px-3 py-2 bg-[#0f172a] border-b border-slate-800/80 flex items-center justify-between text-[11px]">
+                                <div class="flex items-center gap-1.5 text-slate-200 font-mono">
+                                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                                    <span>192.168.4.1 • Offline</span>
+                                </div>
+                                <span class="text-violet-300 font-semibold text-[10.5px]">AgroNode_AP</span>
+                            </div>
+
+                            <!-- App Body -->
+                            <div class="phone-app-body p-3 space-y-2.5">
+                                <!-- Alarm Banner -->
+                                <div id="phone-alarm-banner" class="hidden bg-rose-950/80 border border-rose-500/60 rounded-xl p-2.5 flex items-start gap-2">
+                                    <span class="text-rose-400 text-sm leading-none mt-0.5">🚨</span>
+                                    <div class="min-w-0 flex-1">
+                                        <div class="text-[10px] font-bold text-rose-300 uppercase">ТРЕВОГА LoRa 868 МГц</div>
+                                        <div id="phone-alarm-msg" class="text-xs text-white leading-snug">Авария</div>
+                                    </div>
+                                </div>
+
+                                <!-- 2-Column Live Telemetry -->
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div class="bg-[#0b1120] border border-slate-800 rounded-xl p-2.5">
+                                        <div class="flex justify-between text-[10.5px] text-slate-400">
+                                            <span>Воздух T°</span><span id="cnt-air" class="font-mono text-cyan-400">×2</span>
+                                        </div>
+                                        <div id="ph-air-temp" class="text-lg font-mono font-bold text-white mt-0.5">23.4°C</div>
+                                    </div>
+                                    <div class="bg-[#0b1120] border border-slate-800 rounded-xl p-2.5">
+                                        <div class="flex justify-between text-[10.5px] text-slate-400">
+                                            <span>Влажность</span><span class="font-mono text-slate-500">SHT40</span>
+                                        </div>
+                                        <div id="ph-air-hum" class="text-lg font-mono font-bold text-sky-300 mt-0.5">64.0%</div>
+                                    </div>
+                                    <div class="bg-[#0b1120] border border-slate-800 rounded-xl p-2.5">
+                                        <div class="flex justify-between items-center text-[10.5px] text-slate-400">
+                                            <span>VPD</span><span id="ph-vpd-tag" class="text-[9.5px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-medium">Норма</span>
+                                        </div>
+                                        <div id="ph-vpd" class="text-lg font-mono font-bold text-emerald-300 mt-0.5">1.02 кПа</div>
+                                    </div>
+                                    <div class="bg-[#0b1120] border border-slate-800 rounded-xl p-2.5">
+                                        <div class="text-[10.5px] text-slate-400">Точка росы</div>
+                                        <div id="ph-dew" class="text-lg font-mono font-bold text-cyan-300 mt-0.5">16.1°C</div>
+                                    </div>
+                                    <div class="bg-[#0b1120] border border-slate-800 rounded-xl p-2.5">
+                                        <div class="flex justify-between text-[10.5px] text-slate-400">
+                                            <span>Почва (ср.)</span><span id="cnt-soil" class="font-mono text-emerald-400">×4</span>
+                                        </div>
+                                        <div id="ph-soil" class="text-lg font-mono font-bold text-blue-300 mt-0.5">64.0%</div>
+                                    </div>
+                                    <div class="bg-[#0b1120] border border-slate-800 rounded-xl p-2.5">
+                                        <div class="text-[10.5px] text-slate-400">Питание / ИБП</div>
+                                        <div id="ph-ups" class="text-base font-mono font-bold text-emerald-300 mt-0.5">220В • 100%</div>
+                                    </div>
+                                </div>
+
+                                <!-- Live Mini Chart -->
+                                <div class="bg-[#0b1120] border border-slate-800 rounded-xl p-2.5">
+                                    <div class="flex items-center justify-between text-[10.5px] mb-1.5">
+                                        <span class="text-slate-400 font-medium">Локальный архив (ESP32)</span>
+                                        <span class="flex gap-2.5 font-mono">
+                                            <span class="text-amber-400">● T°</span>
+                                            <span class="text-sky-400">● RH%</span>
+                                        </span>
+                                    </div>
+                                    <canvas id="phone-chart" class="w-full h-24 rounded-lg bg-[#070b14]"></canvas>
+                                </div>
+
+                                <!-- Auto / Manual Segmented Switch -->
+                                <div class="bg-[#0b1120] border border-slate-800 rounded-xl p-1 grid grid-cols-2 gap-1">
+                                    <button id="btn-mode-auto" class="min-h-[40px] rounded-lg text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition">
+                                        Авто (Edge)
+                                    </button>
+                                    <button id="btn-mode-manual" class="min-h-[40px] rounded-lg text-xs font-medium text-slate-400 hover:text-white border border-transparent transition">
+                                        Ручной режим
+                                    </button>
+                                </div>
+
+                                <!-- 4 Large Relay Toggles -->
+                                <div class="space-y-2" id="phone-toggles"></div>
+                            </div>
+
+                            <!-- Home Indicator (Desktop Only) -->
+                            <div class="phone-home-bar py-2 justify-center bg-[#090e1a]">
+                                <div class="w-24 h-1 rounded-full bg-slate-700"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== TAB 2: BEDS, CROPS & 3D PLACEMENT ==================== -->
+                <section id="tab-beds" class="tab-panel hidden space-y-3">
+                    <!-- Bed Layout Switcher -->
+                    <div class="bg-[#0b1120] border border-slate-800 rounded-2xl p-3 space-y-2.5">
+                        <div class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Планировка клумб</div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button id="layout-grid4" class="min-h-[42px] px-2.5 rounded-xl text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/50 transition">
+                                ⊞ 4 клумбы (2×2)
+                            </button>
+                            <button id="layout-par2" class="min-h-[42px] px-2.5 rounded-xl text-xs font-medium bg-slate-900 text-slate-400 border border-slate-800 hover:text-white transition">
+                                ‖ 2 параллельные
+                            </button>
+                        </div>
+
+                        <!-- Zone Subdivision Controls (Parallel mode) -->
+                        <div id="parallel-dividers-ui" class="hidden pt-2.5 border-t border-slate-800 space-y-2">
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="text-slate-300">Левая грядка (зон):</span>
+                                <div class="flex gap-1.5">
+                                    <button data-side="left" data-div="1" class="div-btn min-w-[38px] min-h-[36px] rounded-lg bg-slate-800 text-slate-300 text-xs font-medium">1</button>
+                                    <button data-side="left" data-div="2" class="div-btn min-w-[38px] min-h-[36px] rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs font-semibold">2</button>
+                                    <button data-side="left" data-div="3" class="div-btn min-w-[38px] min-h-[36px] rounded-lg bg-slate-800 text-slate-300 text-xs font-medium">3</button>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="text-slate-300">Правая грядка (зон):</span>
+                                <div class="flex gap-1.5">
+                                    <button data-side="right" data-div="1" class="div-btn min-w-[38px] min-h-[36px] rounded-lg bg-slate-800 text-slate-300 text-xs font-medium">1</button>
+                                    <button data-side="right" data-div="2" class="div-btn min-w-[38px] min-h-[36px] rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs font-semibold">2</button>
+                                    <button data-side="right" data-div="3" class="div-btn min-w-[38px] min-h-[36px] rounded-lg bg-slate-800 text-slate-300 text-xs font-medium">3</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Crops per Zone -->
+                    <div class="bg-[#0b1120] border border-slate-800 rounded-2xl p-3 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Культуры по зонам (7 видов)</span>
+                            <span id="zone-count-lbl" class="text-[11px] text-emerald-400 font-mono">4 зоны</span>
+                        </div>
+                        <div id="zones-crop-list" class="space-y-2"></div>
+                    </div>
+
+                    <!-- Interactive 3D Placement Palette -->
+                    <div class="bg-[#0b1120] border border-slate-800 rounded-2xl p-3 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Расстановка в 3D</span>
+                            <span class="text-[10.5px] text-slate-400">Выберите и тапните в 3D</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2" id="place-palette">
+                            <button data-place="sht40" class="place-btn min-h-[42px] px-2.5 rounded-xl text-xs font-medium bg-slate-900 border border-slate-800 text-slate-200 text-left transition flex items-center gap-2">
+                                <span>🌡️</span><span>Датчик SHT40</span>
+                            </button>
+                            <button data-place="soil" class="place-btn min-h-[42px] px-2.5 rounded-xl text-xs font-medium bg-slate-900 border border-slate-800 text-slate-200 text-left transition flex items-center gap-2">
+                                <span>🌱</span><span>Датчик почвы</span>
+                            </button>
+                            <button data-place="heater" class="place-btn min-h-[42px] px-2.5 rounded-xl text-xs font-medium bg-slate-900 border border-slate-800 text-slate-200 text-left transition flex items-center gap-2">
+                                <span>🔥</span><span>Обогреватель</span>
+                            </button>
+                            <button data-place="lamp" class="place-btn min-h-[42px] px-2.5 rounded-xl text-xs font-medium bg-slate-900 border border-slate-800 text-slate-200 text-left transition flex items-center gap-2">
+                                <span>💡</span><span>Фитолампа</span>
+                            </button>
+                            <button data-place="fan" class="place-btn min-h-[42px] px-2.5 rounded-xl text-xs font-medium bg-slate-900 border border-slate-800 text-slate-200 text-left transition flex items-center gap-2 col-span-2">
+                                <span>🌀</span><span>Вытяжной вентилятор</span>
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2 pt-1">
+                            <button id="btn-delete-mode" class="min-h-[40px] px-2.5 rounded-xl text-xs font-medium bg-rose-500/10 active:bg-rose-500/25 text-rose-300 border border-rose-500/35 transition">
+                                🗑️ Удалить в 3D
+                            </button>
+                            <button id="btn-reset-devices" class="min-h-[40px] px-2.5 rounded-xl text-xs font-medium bg-slate-800 active:bg-slate-700 text-slate-200 border border-slate-700 transition">
+                                ↺ Сбросить всё
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== TAB 3: 3D PROTOTYPE VIEWER & BOM ==================== -->
+                <section id="tab-device" class="tab-panel hidden space-y-3">
+                    <!-- Dedicated 3D Prototype Canvas -->
+                    <div id="proto-canvas-container">
+                        <div class="absolute top-2 left-2 right-2 z-10 flex items-center justify-between gap-1.5 pointer-events-none">
+                            <span id="proto-title-badge" class="pointer-events-auto text-[11px] font-semibold bg-slate-950/85 border border-slate-700/80 text-white px-2.5 py-1 rounded-lg backdrop-blur truncate">
+                                🧠 Контроллер IP65
+                            </span>
+                            <div class="flex items-center gap-1.5 pointer-events-auto shrink-0">
+                                <button id="btn-proto-explode" class="h-8 px-2.5 rounded-lg text-[11px] font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/50 backdrop-blur transition whitespace-nowrap">
+                                    💥 Разобрать корпус
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="absolute bottom-2 left-2.5 right-2.5 z-10 flex items-center justify-between pointer-events-none">
+                            <span class="text-[10px] text-slate-400">Вращайте и масштабируйте 3D</span>
+                            <button id="btn-proto-reset" class="pointer-events-auto px-2 py-1 rounded-lg text-[10.5px] font-medium bg-slate-900/85 hover:bg-slate-800 text-slate-200 border border-slate-700/80 backdrop-blur transition">
+                                ⟲ Сброс вида
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Device Selector Strip -->
+                    <div class="grid grid-cols-2 sm:grid-cols-2 gap-1.5" id="bom-pills"></div>
+
+                    <!-- BOM Details & Cost Table -->
+                    <div id="bom-card" class="bg-[#0b1120] border border-slate-800 rounded-2xl p-3 space-y-3"></div>
+                </section>
+
+                <!-- ==================== TAB 4: EDGE CODE EDITOR ==================== -->
+                <section id="tab-code" class="tab-panel hidden space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Логика ESP32-S3 (Edge)</span>
+                        <span id="code-badge" class="text-[10.5px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 font-medium">✓ Загружено</span>
+                    </div>
+
+                    <!-- 4 Presets -->
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button data-preset="standard" class="preset-btn min-h-[36px] px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/45 transition">
+                            Баланс (Стандарт)
+                        </button>
+                        <button data-preset="antiheat" class="preset-btn min-h-[36px] px-2.5 py-1 rounded-xl text-[11px] font-medium bg-slate-900 text-slate-300 border border-slate-800 hover:text-white transition">
+                            Анти-жара (&gt;30°C)
+                        </button>
+                        <button data-preset="freeze_guard" class="preset-btn min-h-[36px] px-2.5 py-1 rounded-xl text-[11px] font-medium bg-slate-900 text-slate-300 border border-slate-800 hover:text-white transition">
+                            Защита от заморозка
+                        </button>
+                        <button data-preset="eco_vpd" class="preset-btn min-h-[36px] px-2.5 py-1 rounded-xl text-[11px] font-medium bg-slate-900 text-slate-300 border border-slate-800 hover:text-white transition">
+                            Эко-полив VPD
+                        </button>
+                    </div>
+
+                    <div class="bg-[#0b1120] border border-slate-800 rounded-xl px-2.5 py-2 text-[10.5px] font-mono text-slate-400 leading-relaxed">
+                        <span class="text-emerald-400">sensors</span>: airTemp, airHum, vpd, dewPoint, soilMoisture, hour, power220V, battery<br>
+                        <span class="text-sky-400">target</span>: minTemp, maxTemp, minSoil | <span class="text-amber-400">state</span>: heater, irrigation, vent, light, alarm(msg)
+                    </div>
+
+                    <textarea id="edge-editor" spellcheck="false" rows="10" class="code-editor w-full bg-[#070b14] border border-slate-700 focus:border-emerald-500 rounded-xl p-3 text-emerald-100 focus:outline-none resize-y"></textarea>
+
+                    <button id="btn-upload-code" class="w-full min-h-[44px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-semibold text-xs transition shadow-lg shadow-emerald-950/60">
+                        ⚡ Загрузить в ESP32
+                    </button>
+
+                    <div id="code-error" class="hidden bg-rose-950/75 border border-rose-500/50 rounded-xl p-2.5 text-xs font-mono text-rose-300"></div>
+
+                    <!-- Controller Log -->
+                    <div class="bg-[#070b14] border border-slate-800 rounded-xl p-2.5">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-[10.5px] font-semibold uppercase tracking-wider text-slate-400">Лог контроллера ESP32-S3</span>
+                            <button id="btn-clear-log" class="text-[11px] text-slate-400 hover:text-slate-200 px-1.5 py-0.5">Очистить</button>
+                        </div>
+                        <div id="edge-log" class="font-mono text-[11px] space-y-1 max-h-32 overflow-y-auto"></div>
+                    </div>
+                </section>
+
+            </div>
+        </aside>
+    </div>
+</div>
+
+<!-- ================= APPLICATION ENGINE ================= -->
+<script>
+(function() {
+    'use strict';
+
+    // =========================================================================
+    // 1. DATA MODELS: 7 CROPS, 8 BOM SPECS, 4 EDGE PRESETS
+    // =========================================================================
+
+    const CROPS = {
+        tomato:     { name: '🍅 Томаты',       minTemp: 19, maxTemp: 26, minVpd: 0.80, maxVpd: 1.25, minSoil: 56 },
+        strawberry: { name: '🍓 Клубника',     minTemp: 17, maxTemp: 24, minVpd: 0.65, maxVpd: 1.10, minSoil: 64 },
+        cucumber:   { name: '🥒 Огурцы',       minTemp: 21, maxTemp: 28, minVpd: 0.60, maxVpd: 1.05, minSoil: 68 },
+        pepper:     { name: '🫑 Перец',        minTemp: 20, maxTemp: 27, minVpd: 0.75, maxVpd: 1.20, minSoil: 60 },
+        flowers:    { name: '🌹 Цветы',        minTemp: 16, maxTemp: 23, minVpd: 0.70, maxVpd: 1.15, minSoil: 62 },
+        basil:      { name: '🌿 Базилик',      minTemp: 18, maxTemp: 25, minVpd: 0.55, maxVpd: 1.00, minSoil: 66 },
+        microgreen: { name: '🌱 Микрозелень',  minTemp: 17, maxTemp: 22, minVpd: 0.50, maxVpd: 0.90, minSoil: 70 }
+    };
+
+    const BOM_SPECS = {
+        controller: {
+            id: 'controller', icon: '🧠', short: 'Контроллер IP65',
+            title: 'Контроллер AgroNode IP65 (ESP32-S3)',
+            desc: 'Автономный Edge-контроллер без облаков и подписок: локальный веб-сервер Wi-Fi AP, расчёт VPD/точки росы, 4 реле 10А, встроенный ИБП 2×18650, LoRa 868 МГц и RS-485.',
+            interfaces: 'Wi-Fi AP (192.168.4.1), LoRa 868 МГц, RS-485, I2C',
+            power: '220В AC + ИБП 2×18650 (12–24 ч)',
+            rows: [
+                { part: 'ESP32-S3-WROOM-1U', spec: 'Wi-Fi + IPEX разъём SMA', cost: '650 ₽' },
+                { part: 'LoRa SX1262 (868 МГц)', spec: 'Радиоканал 1–3 км до дома', cost: '420 ₽' },
+                { part: '4× Реле 10А + клеммники', spec: 'Обогрев, полив, вент., свет', cost: '580 ₽' },
+                { part: 'ИБП 2×18650 + DC-DC', spec: 'Резерв питания при обрыве', cost: '1 050 ₽' },
+                { part: 'OLED 1.3" + энкодер', spec: 'Экран и ручка на крышке', cost: '450 ₽' },
+                { part: 'Бокс IP65 + 4× PG9 + лак', spec: 'Силиконовый уплотнитель', cost: '1 150 ₽' }
+            ]
+        },
+        sht40: {
+            id: 'sht40', icon: '🌡️', short: 'Датчик SHT40',
+            title: 'Датчик воздуха SHT40 в радиационном экране',
+            desc: 'Высокоточный цифровой сенсор температуры (±0.2°C) и влажности (±1.5%) в 6-тарельчатом экране от солнечного нагрева с гидрофобным PTFE-фильтром.',
+            interfaces: 'I2C / RS-485 (экранированный кабель)',
+            power: '3.3В DC (< 1 мА)',
+            rows: [
+                { part: 'Sensirion SHT40 + PCB', spec: 'Встроенный антиконденсат', cost: '290 ₽' },
+                { part: 'Радиационный экран (6 тарелок)', spec: 'UV-пластик + латунь шпильки', cost: '320 ₽' },
+                { part: 'PTFE гильза + PG7 ввод', spec: 'Защита от капель и росы', cost: '210 ₽' }
+            ]
+        },
+        soil: {
+            id: 'soil', icon: '🌱', short: 'Датчик почвы',
+            title: 'Ёмкостный датчик влажности + DS18B20',
+            desc: 'Бесконтактная вилка FR4 с золочёными дорожками (не ржавеет в удобрениях) и параллельная стальная гильза температуры корнеобитаемого слоя.',
+            interfaces: 'АЦП (0–3.3В) + 1-Wire (DS18B20)',
+            power: '3.3В / 5В DC (~5 мА)',
+            rows: [
+                { part: 'Вилка FR4 ENIG (золото)', spec: 'Ёмкостный метод без коррозии', cost: '220 ₽' },
+                { part: 'Щуп DS18B20 IP68', spec: 'Нержавеющая гильза T° грунта', cost: '140 ₽' },
+                { part: 'Заливка IP68 + O-ring', spec: 'Герметичная голова и ввод', cost: '190 ₽' }
+            ]
+        },
+        heater: {
+            id: 'heater', icon: '🔥', short: 'Обогреватель 2 кВт',
+            title: 'Тепличный тепловентилятор-конвектор 2 кВт',
+            desc: 'Промышленный обогреватель на трубчатой подставке со спиральными ТЭНами и задним осевым вентилятором. Управляется Реле №1.',
+            interfaces: 'Силовое реле №1 (220В AC)',
+            power: '220В AC, 2.0 кВт',
+            rows: [
+                { part: 'Оребрённые ТЭНы 2 кВт', spec: 'Быстрый прогрев при заморозке', cost: '1 750 ₽' },
+                { part: 'Осевой вентилятор обдува', spec: 'Равномерная конвекция тепла', cost: '550 ₽' },
+                { part: 'Корпус + термостат + ноги', spec: 'Порошковая окраска IP44', cost: '850 ₽' }
+            ]
+        },
+        valve: {
+            id: 'valve', icon: '💧', short: 'Клапан полива 12В',
+            title: 'Латунный электромагнитный клапан 3/4" 12В',
+            desc: 'Нормально-закрытый мембранный клапан (EPDM) с герметичной катушкой 12В DC и разъёмом DIN 43650. Работает даже при обрыве 220В от ИБП.',
+            interfaces: 'Реле №2 (12В DC от ИБП)',
+            power: '12В DC, 0.45А',
+            rows: [
+                { part: 'Латунный корпус 3/4" BSP', spec: 'Литая латунь + фланец 4 болта', cost: '620 ₽' },
+                { part: 'Катушка 12В + DIN 43650', spec: 'Класс защиты IP65 + ручной рычаг', cost: '310 ₽' },
+                { part: 'Мембрана EPDM + пружина', spec: 'Ресурс > 100 000 циклов', cost: '140 ₽' }
+            ]
+        },
+        fan: {
+            id: 'fan', icon: '🌀', short: 'Вентилятор + привод',
+            title: 'Вытяжной вентилятор + линейный привод 12В',
+            desc: 'Сбрасывает дневной перегрев и лишнюю влажность. 5-лопастная крыльчатка в стальной раме и линейный актуатор форточки крыши.',
+            interfaces: 'Силовое реле №3 (220В / 12В)',
+            power: '220В AC (65 Вт) + 12В привод',
+            rows: [
+                { part: 'Вентилятор 250 мм IP54', spec: '5 лопастей, 950 м³/ч + сетка', cost: '1 450 ₽' },
+                { part: 'Линейный привод 12В', spec: 'Шток из нержавейки, ход 200мм', cost: '1 150 ₽' },
+                { part: 'Рама + клеммная коробка', spec: 'Сталь с антикорр. покрытием', cost: '350 ₽' }
+            ]
+        },
+        lamp: {
+            id: 'lamp', icon: '💡', short: 'Фитолампа LED',
+            title: 'Фитолампа полного спектра LED (4000K + 660нм)',
+            desc: 'Анодированный алюминиевый радиатор с рёбрами охлаждения, плата MCPCB со светодиодами 4000K/660нм и матовый поликарбонатный рассеиватель.',
+            interfaces: 'Силовое реле №4 (220В AC)',
+            power: '220В AC, 80 Вт (драйвер IP67)',
+            rows: [
+                { part: 'Алюминиевый радиатор', spec: 'Пассивный отвод тепла + рым-болты', cost: '680 ₽' },
+                { part: 'MCPCB Full Spectrum LED', spec: '4000K + 660нм (Deep Red)', cost: '980 ₽' },
+                { part: 'Драйвер IP67 + рассеиватель', spec: 'Влагозащита + уплотнитель', cost: '540 ₽' }
+            ]
+        },
+        base: {
+            id: 'base', icon: '📡', short: 'База LoRa (дом)',
+            title: 'Домашняя база-информатор LoRa 868 МГц',
+            desc: 'Настольный блок в доме фермера. Принимает пакеты без интернета на 1–3 км, показывает климат на IPS-экране и включает сирену 85 дБ при аварии.',
+            interfaces: 'LoRa 868 МГц (SMA), USB-C, слот 4G Cat.1',
+            power: '5В USB-C + встроенный Li-Po АКБ',
+            rows: [
+                { part: 'ESP32 + SX1262 + SMA антенна', spec: 'Приём до 10 теплиц по LoRa', cost: '720 ₽' },
+                { part: 'IPS-экран + пьезосирена 85дБ', spec: 'Световая и звуковая тревога', cost: '540 ₽' },
+                { part: 'Корпус + Li-Po АКБ + кнопка', spec: 'Кнопка сброса тревоги на панели', cost: '590 ₽' }
+            ]
+        }
+    };
+
+    const EDGE_PRESETS = {
+        standard: `function controlLoop(sensors, target, state) {
+  // Баланс (Стандарт): удержание T°, VPD и влажности почвы
+  if (sensors.airTemp < target.minTemp) state.heater = true;
+  else if (sensors.airTemp > target.minTemp + 1.5) state.heater = false;
+
+  const dewGap = sensors.airTemp - sensors.dewPoint;
+  if (sensors.airTemp > target.maxTemp || dewGap < 2.2) {
+    state.vent = true;
+  } else if (sensors.airTemp < target.maxTemp - 1.5 && dewGap > 3.5) {
+    state.vent = false;
+  }
+
+  if (sensors.soilMoisture < target.minSoil) state.irrigation = true;
+  else if (sensors.soilMoisture > target.minSoil + 10) state.irrigation = false;
+
+  state.light = (sensors.hour >= 6 && sensors.hour < 21);
+
+  if (!sensors.power220V) {
+    state.alarm("ОБРЫВ 220В! ИБП: " + Math.round(sensors.battery) + "%");
+  } else if (sensors.airTemp < 11) {
+    state.alarm("ЗАМОРОЗОК: " + sensors.airTemp.toFixed(1) + "°C!");
+  } else if (sensors.airTemp > 33) {
+    state.alarm("ПЕРЕГРЕВ теплицы: " + sensors.airTemp.toFixed(1) + "°C!");
+  }
+}`,
+        antiheat: `function controlLoop(sensors, target, state) {
+  // Анти-жара (>30°C): гасим фитолампы, максимум вентиляции и увлажнение
+  state.heater = sensors.airTemp < target.minTemp;
+  state.vent = sensors.airTemp > target.maxTemp - 0.5;
+
+  if (sensors.airTemp > 30.0) {
+    state.light = false; // Убираем лишний нагрев от ламп
+    if (sensors.vpd > 1.75 && sensors.soilMoisture < 78) {
+      state.irrigation = true;
+    }
+  } else {
+    state.light = (sensors.hour >= 6 && sensors.hour < 21);
+    if (sensors.soilMoisture < target.minSoil) state.irrigation = true;
+    else if (sensors.soilMoisture > target.minSoil + 8) state.irrigation = false;
+  }
+
+  if (!sensors.power220V) state.alarm("ОБРЫВ 220В! ИБП: " + Math.round(sensors.battery) + "%");
+  else if (sensors.airTemp > 34) state.alarm("КРИТИЧЕСКАЯ ЖАРА: " + sensors.airTemp.toFixed(1) + "°C!");
+}`,
+        freeze_guard: `function controlLoop(sensors, target, state) {
+  // Защита от заморозка: ранний подогрев + блокировка форточки
+  const safeMin = Math.max(target.minTemp, 18.0);
+  if (sensors.airTemp < safeMin) state.heater = true;
+  else if (sensors.airTemp > safeMin + 2.0) state.heater = false;
+
+  // Не открываем форточку, пока в теплице прохладно
+  state.vent = sensors.airTemp > target.maxTemp + 1.5;
+
+  // Полив только при прогретом воздухе (>17°C)
+  if (sensors.airTemp > 17.0 && sensors.soilMoisture < target.minSoil) {
+    state.irrigation = true;
+  } else if (sensors.soilMoisture > target.minSoil + 6) {
+    state.irrigation = false;
+  }
+
+  state.light = (sensors.hour >= 6 && sensors.hour < 21);
+
+  if (!sensors.power220V) state.alarm("ОБРЫВ 220В при холоде! ИБП " + Math.round(sensors.battery) + "%");
+  else if (sensors.airTemp < 14.0) state.alarm("РИСК ЗАМОРОЗКА: " + sensors.airTemp.toFixed(1) + "°C!");
+}`,
+        eco_vpd: `function controlLoop(sensors, target, state) {
+  // Эко-полив VPD: бережём ИБП и поливаем строго по дефициту влаги
+  if (!sensors.power220V) {
+    state.heater = false;
+    state.vent = false;
+    state.light = false;
+    state.irrigation = (sensors.soilMoisture < 45 && sensors.battery > 15);
+    state.alarm("Режим ИБП (" + Math.round(sensors.battery) + "%) — нагрузка снята");
+    return;
+  }
+
+  state.heater = sensors.airTemp < target.minTemp;
+  state.vent = (sensors.vpd < 0.55 || sensors.airTemp > target.maxTemp);
+
+  if (sensors.soilMoisture < target.minSoil && sensors.vpd > 0.75) {
+    state.irrigation = true;
+  } else if (sensors.soilMoisture > target.minSoil + 8) {
+    state.irrigation = false;
+  }
+
+  state.light = (sensors.hour >= 7 && sensors.hour < 20);
+}`
+    };
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+
+    const appState = {
+        simMinutes: 11 * 60 + 30,
+        simSpeed: 1,
+        stressMode: 'normal',
+        power220V: true,
+        battery: 100.0,
+
+        outdoorTemp: 19.5,
+        airTemp: 23.4,
+        airHum: 64.0,
+        dewPoint: 16.1,
+        vpd: 1.02,
+        soilMoisture: 64.0,
+
+        autoMode: true,
+        relays: { heater: false, irrigation: false, vent: false, light: false },
+
+        showLinks: true,
+        bedLayout: 'grid4',
+        leftDivs: 2,
+        rightDivs: 2,
+        zoneCrops: {
+            'A': 'tomato', 'B': 'strawberry', 'C': 'cucumber', 'D': 'pepper',
+            'L1': 'tomato', 'L2': 'flowers', 'L3': 'basil',
+            'R1': 'strawberry', 'R2': 'cucumber', 'R3': 'microgreen'
+        },
+
+        placeType: null,
+        deleteMode: false,
+        devices: [],
+        nextDeviceUid: 1,
+
+        selectedDeviceType: 'controller',
+        protoExploded: false,
+
+        history: [],
+        maxHistory: 55,
+        alarmActive: false,
+        alarmText: '',
+        lastAlarmTs: 0,
+        heartbeatTimer: 0,
+        controlLoopFn: null
+    };
+
+    // =========================================================================
+    // 3. MATH & HELPERS
+    // =========================================================================
+
+    function calcDewPoint(t, rh) {
+        const cRh = Math.max(1, Math.min(100, rh));
+        const a = 17.625, b = 243.04;
+        const alpha = Math.log(cRh / 100) + (a * t) / (b + t);
+        return (b * alpha) / (a - alpha);
+    }
+
+    function calcVPD(t, rh) {
+        const svp = 0.61078 * Math.exp((17.27 * t) / (t + 237.3));
+        const avp = svp * (Math.max(1, Math.min(100, rh)) / 100);
+        return Math.max(0, svp - avp);
+    }
+
+    function formatClock() {
+        const mins = Math.floor(appState.simMinutes) % 1440;
+        return String(Math.floor(mins / 60)).padStart(2, '0') + ':' + String(mins % 60).padStart(2, '0');
+    }
+
+    function addEdgeLog(msg, level = 'info') {
+        const el = document.getElementById('edge-log');
+        if (!el) return;
+        const row = document.createElement('div');
+        row.className = level === 'err' ? 'text-rose-400' : level === 'warn' ? 'text-amber-300' : 'text-emerald-300';
+        row.textContent = `[${formatClock()}] ${msg}`;
+        el.prepend(row);
+        while (el.children.length > 30) el.removeChild(el.lastChild);
+    }
+
+    function getActiveZonesConfig() {
+        if (appState.bedLayout === 'grid4') {
+            return [
+                { key: 'A', label: 'Зона A (Сев-Зап)', x: -1.45, z: -1.85, w: 1.75, l: 3.15 },
+                { key: 'B', label: 'Зона B (Сев-Вост)', x:  1.45, z: -1.85, w: 1.75, l: 3.15 },
+                { key: 'C', label: 'Зона C (Юг-Зап)',  x: -1.45, z:  1.85, w: 1.75, l: 3.15 },
+                { key: 'D', label: 'Зона D (Юг-Вост)',  x:  1.45, z:  1.85, w: 1.75, l: 3.15 }
+            ];
+        }
+        const list = [];
+        const totalLen = 7.0;
+        const buildSide = (sideKey, xPos, count, prefix) => {
+            const segLen = totalLen / count;
+            for (let i = 0; i < count; i++) {
+                const zCenter = -totalLen / 2 + segLen * (i + 0.5);
+                list.push({
+                    key: `${sideKey}${i + 1}`,
+                    label: `${prefix} — Зона ${i + 1}`,
+                    x: xPos, z: zCenter, w: 1.75, l: segLen - 0.1,
+                    isParallel: true, segIndex: i
+                });
+            }
+        };
+        buildSide('L', -1.48, appState.leftDivs, 'Левая');
+        buildSide('R',  1.48, appState.rightDivs, 'Правая');
+        return list;
+    }
+
+    function getAggregateCropTarget() {
+        const zones = getActiveZonesConfig();
+        let minTemp = 0, maxTemp = 0, minSoil = 0, minVpd = 0, maxVpd = 0;
+        zones.forEach(z => {
+            const c = CROPS[appState.zoneCrops[z.key] || 'tomato'];
+            minTemp += c.minTemp; maxTemp += c.maxTemp;
+            minSoil += c.minSoil; minVpd += c.minVpd; maxVpd += c.maxVpd;
+        });
+        const n = zones.length || 1;
+        return { minTemp: minTemp / n, maxTemp: maxTemp / n, minSoil: minSoil / n, minVpd: minVpd / n, maxVpd: maxVpd / n };
+    }
+
+    function drawRoundRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+    }
+
+    // =========================================================================
+    // 4. PROCEDURAL CANVAS TEXTURES (PCB, SCREENS, GOLD SOIL TRACES)
+    // =========================================================================
+
+    function makeOledTexture(line1, line2, line3, accent = '#22d3ee') {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#040914';
+        ctx.fillRect(0, 0, 512, 256);
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 6;
+        ctx.strokeRect(8, 8, 496, 240);
+
+        ctx.fillStyle = accent;
+        ctx.font = 'bold 28px JetBrains Mono, monospace';
+        ctx.fillText(line1, 24, 54);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 42px JetBrains Mono, monospace';
+        ctx.fillText(line2, 24, 134);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 26px JetBrains Mono, monospace';
+        ctx.fillText(line3, 24, 206);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.anisotropy = 4;
+        return tex;
+    }
+
+    function makePcbTexture(bgColor = '#065f46', traceColor = '#10b981') {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = bgColor;
+        ctx.fillRect(0, 0, 512, 512);
+
+        // Copper PCB traces
+        ctx.strokeStyle = traceColor;
+        ctx.lineWidth = 4;
+        for (let i = 0; i < 16; i++) {
+            const x = 32 + i * 30;
+            ctx.beginPath();
+            ctx.moveTo(x, 20);
+            ctx.lineTo(x, 180 + (i % 4) * 35);
+            ctx.lineTo(x + ((i % 2) ? 24 : -24), 240 + (i % 4) * 35);
+            ctx.lineTo(x + ((i % 2) ? 24 : -24), 480);
+            ctx.stroke();
+        }
+        // Gold vias
+        ctx.fillStyle = '#eab308';
+        for (let i = 0; i < 28; i++) {
+            const vx = 40 + ((i * 73) % 430);
+            const vy = 40 + ((i * 119) % 430);
+            ctx.beginPath();
+            ctx.arc(vx, vy, 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#064e3b';
+            ctx.beginPath();
+            ctx.arc(vx, vy, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#eab308';
+        }
+        // Silkscreen border & text
+        ctx.strokeStyle = 'rgba(248,250,252,0.7)';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(12, 12, 488, 488);
+        ctx.fillStyle = 'rgba(248,250,252,0.85)';
+        ctx.font = 'bold 20px JetBrains Mono, monospace';
+        ctx.fillText('AGRONODE-S3 REV 2.4', 28, 46);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.anisotropy = 4;
+        return tex;
+    }
+
+    function makeEspLabelTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(0, 0, 256, 256);
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(6, 6, 244, 244);
+        ctx.fillStyle = '#1e293b';
+        ctx.font = 'bold 24px JetBrains Mono, monospace';
+        ctx.fillText('ESP32-S3', 26, 86);
+        ctx.font = 'bold 20px JetBrains Mono, monospace';
+        ctx.fillText('WROOM-1U', 26, 122);
+        ctx.font = '16px JetBrains Mono, monospace';
+        ctx.fillText('Wi-Fi + BLE', 26, 168);
+        ctx.fillText('IPEX ANT', 26, 198);
+        return new THREE.CanvasTexture(c);
+    }
+
+    function makeSoilGoldForkTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, 256, 512);
+
+        // Interdigitated gold-plated capacitive sensing traces
+        ctx.fillStyle = '#eab308';
+        ctx.fillRect(26, 40, 28, 430);
+        ctx.fillRect(202, 40, 28, 430);
+        for (let y = 70; y < 440; y += 36) {
+            ctx.fillRect(54, y, 118, 12);
+            ctx.fillRect(84, y + 18, 118, 12);
+        }
+        // White immersion line
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(10, 24, 236, 8);
+        const tex = new THREE.CanvasTexture(c);
+        tex.anisotropy = 4;
+        return tex;
+    }
+
+    // =========================================================================
+    // 5. MAIN 3D GREENHOUSE SCENE (HIGH-PRECISION DEPTH + RESIZEOBSERVER)
+    // =========================================================================
+
+    let scene, camera, renderer, controls;
+    let sunLight, hemiLight, houseWinMat, roofHatchPivot;
+    let bedsGroup, devicesGroup, linksGroup, placementPlane, ghostMesh;
+    let waterParticles, heatParticles;
+    let soilMaterials = [];
+    let loraCurve = null, loraArcMat = null, loraPackets = [], wifiRings = [], linkPulses = [];
+    let loraBaseLedMat = null, loraAlarmRing = null;
+    let lastAspectMode = null;
+
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+
+    function createTextSprite(text) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 256;
+        canvas.height = 64;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+        drawRoundRect(ctx, 8, 8, 240, 48, 12);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(16, 185, 129, 0.8)';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 25px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, 128, 33);
+
+        const tex = new THREE.CanvasTexture(canvas);
+        const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+        sprite.scale.set(1.22, 0.31, 1);
+        return sprite;
+    }
+
+    function applyResponsiveCamera(width, height, forceResetPos = false) {
+        if (!camera || !controls || width <= 0 || height <= 0) return;
+        const aspect = width / height;
+        camera.aspect = aspect;
+
+        const isPortrait = aspect < 1.05;
+        camera.fov = isPortrait ? 52 : (aspect < 1.3 ? 47 : 44);
+        camera.updateProjectionMatrix();
+
+        if (forceResetPos || lastAspectMode !== isPortrait) {
+            lastAspectMode = isPortrait;
+            if (isPortrait) {
+                camera.position.set(12.2, 10.6, 17.5);
+                controls.target.set(2.4, 1.3, -0.3);
+            } else {
+                camera.position.set(11.4, 8.6, 13.4);
+                controls.target.set(1.6, 1.3, -0.2);
+            }
+            controls.update();
+        }
+    }
+
+    function resizeMainCanvas() {
+        const container = document.getElementById('canvas-container');
+        if (!container || !renderer || !camera) return;
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+        if (w <= 0 || h <= 0) return;
+        renderer.setSize(w, h, false);
+        applyResponsiveCamera(w, h, false);
+        renderer.render(scene, camera);
+    }
+
+    function initMainScene() {
+        const container = document.getElementById('canvas-container');
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0b1222);
+        scene.fog = new THREE.FogExp2(0x0b1222, 0.014);
+
+        // High-precision depth planes: near = 0.5, far = 160
+        camera = new THREE.PerspectiveCamera(45, Math.max(1, container.clientWidth) / Math.max(1, container.clientHeight), 0.5, 160);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setSize(container.clientWidth, container.clientHeight, false);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.appendChild(renderer.domElement);
+
+        controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.07;
+        controls.maxPolarAngle = Math.PI / 2 - 0.04;
+        controls.minDistance = 4.5;
+        controls.maxDistance = 36;
+
+        applyResponsiveCamera(container.clientWidth, container.clientHeight, true);
+
+        hemiLight = new THREE.HemisphereLight(0xcbe8ff, 0x1e293b, 0.7);
+        scene.add(hemiLight);
+        scene.add(new THREE.AmbientLight(0x94a3b8, 0.3));
+
+        sunLight = new THREE.DirectionalLight(0xfff5dc, 1.15);
+        sunLight.position.set(12, 16, 10);
+        sunLight.castShadow = true;
+        sunLight.shadow.mapSize.width = 1024;
+        sunLight.shadow.mapSize.height = 1024;
+        sunLight.shadow.bias = -0.0005;
+        const d = 16;
+        sunLight.shadow.camera.left = -d; sunLight.shadow.camera.right = d;
+        sunLight.shadow.camera.top = d; sunLight.shadow.camera.bottom = -d;
+        scene.add(sunLight);
+
+        buildGroundAndHouse();
+        buildGreenhouseShell();
+
+        bedsGroup = new THREE.Group(); scene.add(bedsGroup);
+        devicesGroup = new THREE.Group(); scene.add(devicesGroup);
+        linksGroup = new THREE.Group(); scene.add(linksGroup);
+
+        placementPlane = new THREE.Mesh(
+            new THREE.PlaneGeometry(5.2, 8.2),
+            new THREE.MeshBasicMaterial({ visible: false })
+        );
+        placementPlane.rotation.x = -Math.PI / 2;
+        placementPlane.position.y = 0.55;
+        scene.add(placementPlane);
+
+        ghostMesh = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.28, 0.28, 0.6, 16),
+            new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.45 })
+        );
+        ghostMesh.visible = false;
+        scene.add(ghostMesh);
+
+        buildSceneParticles();
+        rebuildBedsAndCrops();
+        resetDefaultDevices();
+
+        // ResizeObserver for instant, zero-gap canvas resize on mobile & desktop
+        const mainRO = new ResizeObserver(() => resizeMainCanvas());
+        mainRO.observe(container);
+
+        renderer.domElement.addEventListener('pointermove', onMainPointerMove);
+        renderer.domElement.addEventListener('pointerdown', onMainPointerDown);
+        renderer.domElement.addEventListener('pointerup', onMainPointerUp);
+    }
+
+    function buildGroundAndHouse() {
+        const ground = new THREE.Mesh(
+            new THREE.PlaneGeometry(95, 95),
+            new THREE.MeshStandardMaterial({ color: 0x0e1819, roughness: 0.95 })
+        );
+        ground.rotation.x = -Math.PI / 2;
+        ground.position.y = 0;
+        ground.receiveShadow = true;
+        scene.add(ground);
+
+        // Strict >= 0.04 spacing + polygonOffset on GridHelper to eliminate flicker
+        const grid = new THREE.GridHelper(54, 54, 0x1e3a3a, 0x13222b);
+        grid.position.y = 0.045;
+        if (grid.material) {
+            const mats = Array.isArray(grid.material) ? grid.material : [grid.material];
+            mats.forEach(m => { m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -1; });
+        }
+        scene.add(grid);
+
+        const extPath = new THREE.Mesh(
+            new THREE.BoxGeometry(6.8, 0.06, 1.25),
+            new THREE.MeshStandardMaterial({ color: 0x263345, roughness: 0.9 })
+        );
+        extPath.position.set(6.0, 0.08, 0.8);
+        extPath.receiveShadow = true;
+        scene.add(extPath);
+
+        const house = new THREE.Group();
+        house.position.set(10.0, 0, -1.0);
+
+        const walls = new THREE.Mesh(
+            new THREE.BoxGeometry(3.6, 2.5, 3.2),
+            new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 })
+        );
+        walls.position.y = 1.25;
+        walls.castShadow = true; walls.receiveShadow = true;
+        house.add(walls);
+
+        const roof = new THREE.Mesh(
+            new THREE.ConeGeometry(2.95, 1.55, 4),
+            new THREE.MeshStandardMaterial({ color: 0x881337, roughness: 0.7 })
+        );
+        roof.rotation.y = Math.PI / 4;
+        roof.position.y = 3.25;
+        roof.castShadow = true;
+        house.add(roof);
+
+        houseWinMat = new THREE.MeshStandardMaterial({
+            color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 0.5,
+            polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+        });
+        const w1 = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.75), houseWinMat);
+        w1.position.set(-1.85, 1.4, 0.6); w1.rotation.y = -Math.PI / 2;
+        const w2 = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.75), houseWinMat);
+        w2.position.set(-0.55, 1.4, 1.65);
+        house.add(w1, w2);
+
+        scene.add(house);
+    }
+
+    function buildGreenhouseShell() {
+        const gh = new THREE.Group();
+        const width = 5.6, length = 8.8, radius = width / 2, wallH = 1.75;
+
+        const floor = new THREE.Mesh(
+            new THREE.BoxGeometry(width + 0.3, 0.16, length + 0.3),
+            new THREE.MeshStandardMaterial({ color: 0x293548, roughness: 0.9 })
+        );
+        floor.position.y = 0.08; floor.receiveShadow = true;
+        gh.add(floor);
+
+        // Walkway tiles spaced >= 0.04 above floor top (0.16)
+        const tileMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.85 });
+        for (let z = -3.8; z <= 3.8; z += 0.76) {
+            const tile = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.04, 0.62), tileMat);
+            tile.position.set(0, 0.21, z); tile.receiveShadow = true;
+            gh.add(tile);
+        }
+
+        const frameMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.7, roughness: 0.3 });
+        for (let i = 0; i < 7; i++) {
+            const z = -length / 2 + (i / 6) * length;
+            const pts = [new THREE.Vector3(-radius, 0.16, z), new THREE.Vector3(-radius, wallH, z)];
+            for (let s = 0; s <= 20; s++) {
+                const a = Math.PI - (s / 20) * Math.PI;
+                pts.push(new THREE.Vector3(Math.cos(a) * radius, wallH + Math.sin(a) * (radius * 0.82), z));
+            }
+            pts.push(new THREE.Vector3(radius, 0.16, z));
+            const arch = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 28, 0.045, 8, false), frameMat);
+            arch.castShadow = true;
+            gh.add(arch);
+        }
+
+        [0.25, 0.5, 0.75].forEach(frac => {
+            const a = Math.PI - frac * Math.PI;
+            const p = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, length, 8), frameMat);
+            p.rotation.x = Math.PI / 2;
+            p.position.set(Math.cos(a) * radius, wallH + Math.sin(a) * (radius * 0.82), 0);
+            gh.add(p);
+        });
+
+        // Translucent polycarbonate shell: depthWrite: false, side: THREE.FrontSide (prevents sorting flicker)
+        const polyMat = new THREE.MeshStandardMaterial({
+            color: 0xcbe8ff, transparent: true, opacity: 0.14,
+            roughness: 0.18, metalness: 0.05, side: THREE.FrontSide, depthWrite: false
+        });
+        const shell = new THREE.Mesh(
+            new THREE.CylinderGeometry(radius + 0.05, radius + 0.05, length, 24, 1, true, -Math.PI / 2, Math.PI),
+            polyMat
+        );
+        shell.rotation.x = Math.PI / 2;
+        shell.scale.set(1, 1, 0.82);
+        shell.position.y = wallH;
+        gh.add(shell);
+
+        const sideGeo = new THREE.PlaneGeometry(length, wallH - 0.16);
+        const wL = new THREE.Mesh(sideGeo, polyMat); wL.position.set(-radius - 0.05, wallH / 2 + 0.08, 0); wL.rotation.y = -Math.PI / 2;
+        const wR = new THREE.Mesh(sideGeo, polyMat); wR.position.set(radius + 0.05, wallH / 2 + 0.08, 0); wR.rotation.y = Math.PI / 2;
+        gh.add(wL, wR);
+
+        // Roof vent flap
+        roofHatchPivot = new THREE.Group();
+        roofHatchPivot.position.set(0, wallH + radius * 0.82 + 0.06, 0.2);
+        const hatch = new THREE.Mesh(
+            new THREE.BoxGeometry(1.15, 0.06, 1.75),
+            new THREE.MeshStandardMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.65, metalness: 0.3, depthWrite: false })
+        );
+        hatch.position.set(0.57, 0, 0);
+        roofHatchPivot.add(hatch);
+        gh.add(roofHatchPivot);
+
+        scene.add(gh);
+    }
+
+    function createPlantMesh(cropKey) {
+        const p = new THREE.Group();
+        const stemMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.7 });
+        const leafMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.6 });
+        const darkLeaf = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.65 });
+
+        if (cropKey === 'tomato') {
+            const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.03, 0.9, 6), stemMat);
+            stem.position.y = 0.45; p.add(stem);
+            for (let i = 0; i < 3; i++) {
+                const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.16, 0), i % 2 ? leafMat : darkLeaf);
+                bush.position.set((i % 2 ? 0.04 : -0.04), 0.34 + i * 0.23, 0);
+                bush.scale.set(1.2, 0.7, 1.2); p.add(bush);
+            }
+            const red = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.35 });
+            for (let f = 0; f < 3; f++) {
+                const t = new THREE.Mesh(new THREE.SphereGeometry(0.052, 8, 8), red);
+                t.position.set(Math.cos(f * 2.1) * 0.13, 0.38 + f * 0.17, Math.sin(f * 2.1) * 0.13);
+                p.add(t);
+            }
+        } else if (cropKey === 'strawberry') {
+            for (let i = 0; i < 4; i++) {
+                const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.13, 7, 6), darkLeaf);
+                leaf.scale.set(1.25, 0.55, 1.25);
+                leaf.position.set(Math.cos(i * 1.57) * 0.1, 0.09, Math.sin(i * 1.57) * 0.1);
+                p.add(leaf);
+            }
+            const berryMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35 });
+            for (let b = 0; b < 3; b++) {
+                const berry = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.08, 6), berryMat);
+                berry.rotation.x = Math.PI;
+                berry.position.set(Math.cos(b * 2.1) * 0.15, 0.11, Math.sin(b * 2.1) * 0.15);
+                p.add(berry);
+            }
+        } else if (cropKey === 'cucumber') {
+            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.15, 6), new THREE.MeshStandardMaterial({ color: 0x92400e }));
+            post.position.y = 0.57; p.add(post);
+            const cucMat = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.4 });
+            for (let i = 0; i < 4; i++) {
+                const lf = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.03, 0.2), darkLeaf);
+                lf.position.set(Math.cos(i * 1.6) * 0.12, 0.26 + i * 0.23, Math.sin(i * 1.6) * 0.12);
+                lf.rotation.set(0.25, i, 0.2); p.add(lf);
+            }
+            for (let c = 0; c < 2; c++) {
+                const cuc = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.22, 7), cucMat);
+                cuc.position.set(c ? 0.11 : -0.11, 0.42 + c * 0.3, 0.07); cuc.rotation.z = 0.18; p.add(cuc);
+            }
+        } else if (cropKey === 'pepper') {
+            const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.032, 0.55, 6), stemMat);
+            stem.position.y = 0.27; p.add(stem);
+            const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.19, 0), darkLeaf);
+            bush.position.y = 0.42; bush.scale.set(1.15, 0.85, 1.15); p.add(bush);
+            const pRed = new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.3 });
+            const pYel = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.3 });
+            for (let i = 0; i < 3; i++) {
+                const pep = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.13, 0.08), i % 2 ? pRed : pYel);
+                pep.position.set(Math.cos(i * 2.1) * 0.14, 0.35 + (i % 2) * 0.1, Math.sin(i * 2.1) * 0.14);
+                p.add(pep);
+            }
+        } else if (cropKey === 'flowers') {
+            const budColors = [0xf43f5e, 0xfb7185, 0xfbbf24, 0xe879f9];
+            for (let i = 0; i < 3; i++) {
+                const ang = i * 2.1;
+                const st = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.016, 0.65, 6), stemMat);
+                st.position.set(Math.cos(ang) * 0.08, 0.32, Math.sin(ang) * 0.08); p.add(st);
+                const bud = new THREE.Mesh(new THREE.SphereGeometry(0.068, 8, 8), new THREE.MeshStandardMaterial({ color: budColors[i % budColors.length], roughness: 0.4 }));
+                bud.scale.set(1, 1.25, 1); bud.position.set(Math.cos(ang) * 0.08, 0.67, Math.sin(ang) * 0.08);
+                p.add(bud);
+            }
+        } else if (cropKey === 'basil') {
+            for (let i = 0; i < 6; i++) {
+                const lf = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.28, 5), i % 2 ? leafMat : darkLeaf);
+                lf.position.set(Math.cos(i * 1.05) * 0.09, 0.14, Math.sin(i * 1.05) * 0.09);
+                lf.rotation.set(Math.sin(i) * 0.4, 0, Math.cos(i) * 0.4); p.add(lf);
+            }
+        } else {
+            const tray = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.06, 0.36), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+            tray.position.y = 0.04; p.add(tray);
+            const spMat = new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.5 });
+            for (let ix = -1; ix <= 1; ix++) {
+                for (let iz = -1; iz <= 1; iz++) {
+                    const sp = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.14, 5), spMat);
+                    sp.position.set(ix * 0.1, 0.13, iz * 0.1); p.add(sp);
+                }
+            }
+        }
+        return p;
+    }
+
+    function rebuildBedsAndCrops() {
+        while (bedsGroup.children.length) bedsGroup.remove(bedsGroup.children[0]);
+        soilMaterials = [];
+
+        const woodMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.9 });
+        const dividerMat = new THREE.MeshStandardMaterial({ color: 0x855e42, roughness: 0.85 });
+        const dripMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.5 });
+        const zones = getActiveZonesConfig();
+
+        if (appState.bedLayout === 'parallel2') {
+            [-1.48, 1.48].forEach(bx => {
+                const frame = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.32, 7.12), woodMat);
+                frame.position.set(bx, 0.36, 0);
+                frame.castShadow = true; frame.receiveShadow = true;
+                bedsGroup.add(frame);
+            });
+        }
+
+        zones.forEach(z => {
+            const g = new THREE.Group();
+            g.position.set(z.x, 0.20, z.z);
+
+            if (!z.isParallel) {
+                const box = new THREE.Mesh(new THREE.BoxGeometry(z.w, 0.32, z.l), woodMat);
+                box.position.y = 0.16; box.castShadow = true; box.receiveShadow = true;
+                g.add(box);
+            } else if (z.segIndex > 0) {
+                const divPlank = new THREE.Mesh(new THREE.BoxGeometry(z.w + 0.12, 0.44, 0.08), dividerMat);
+                divPlank.position.set(0, 0.22, -z.l / 2 - 0.05);
+                g.add(divPlank);
+            }
+
+            // Soil cleanly raised >= 0.04 above bed top to eliminate Z-fighting
+            const soilMat = new THREE.MeshStandardMaterial({ color: 0x3b2618, roughness: 1.0 });
+            soilMaterials.push(soilMat);
+            const soil = new THREE.Mesh(new THREE.BoxGeometry(z.w - 0.14, 0.08, z.l - 0.14), soilMat);
+            soil.position.y = 0.36; soil.receiveShadow = true;
+            g.add(soil);
+
+            const tape = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, z.l - 0.22, 6), dripMat);
+            tape.rotation.x = Math.PI / 2; tape.position.set(0, 0.44, 0);
+            g.add(tape);
+
+            const cropKey = appState.zoneCrops[z.key] || 'tomato';
+            const rows = Math.max(1, Math.min(4, Math.floor(z.l / 0.85)));
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < 2; c++) {
+                    const px = -z.w * 0.26 + c * (z.w * 0.52);
+                    const pz = rows === 1 ? 0 : (-z.l / 2 + 0.42 + (r / (rows - 1)) * (z.l - 0.84));
+                    const plant = createPlantMesh(cropKey);
+                    plant.position.set(px, 0.40, pz);
+                    g.add(plant);
+                }
+            }
+
+            const labelSpr = createTextSprite(`${z.key}: ${CROPS[cropKey].name.split(' ')[0]}`);
+            labelSpr.position.set(0, 1.45, 0);
+            g.add(labelSpr);
+            bedsGroup.add(g);
+        });
+    }
+
+    function buildSceneDeviceMesh(type) {
+        const g = new THREE.Group();
+        const meta = {};
+
+        if (type === 'controller') {
+            const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.35, 10), new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.7 }));
+            pole.position.y = 0.675; g.add(pole);
+            const box = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.7, 0.26), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.4 }));
+            box.position.y = 1.45; box.castShadow = true; g.add(box);
+            const oled = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.19), new THREE.MeshStandardMaterial({
+                color: 0x06b6d4, emissive: 0x0891b2, emissiveIntensity: 1.0,
+                polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+            }));
+            oled.position.set(0, 1.58, 0.175); g.add(oled);
+            const ant1 = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.02, 0.52, 8), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+            ant1.position.set(0.16, 2.06, 0);
+            const ant2 = ant1.clone(); ant2.position.set(-0.16, 2.0, 0); ant2.scale.y = 0.7;
+            g.add(ant1, ant2);
+        } else if (type === 'sht40') {
+            const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 1.8, 8), new THREE.MeshStandardMaterial({ color: 0x64748b }));
+            stand.position.y = 0.9; g.add(stand);
+            for (let i = 0; i < 4; i++) {
+                const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.025, 12), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 }));
+                plate.position.y = 1.66 + i * 0.065; g.add(plate);
+            }
+        } else if (type === 'soil') {
+            const head = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.2, 0.08), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+            head.position.y = 0.62; g.add(head);
+            const led = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 8), new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x10b981, emissiveIntensity: 1.2 }));
+            led.position.set(0, 0.66, 0.06); g.add(led);
+            const probe = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.25, 0.025), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+            probe.position.y = 0.44; g.add(probe);
+        } else if (type === 'heater') {
+            const body = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.50, 0.86), new THREE.MeshStandardMaterial({ color: 0x991b1b, metalness: 0.45, roughness: 0.45 }));
+            body.position.y = 0.42; body.castShadow = true; g.add(body);
+            const coilMat = new THREE.MeshStandardMaterial({ color: 0x7c2d12, emissive: 0xff4500, emissiveIntensity: 0 });
+            const coil = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.28, 0.68), coilMat);
+            coil.position.y = 0.42; g.add(coil);
+            const light = new THREE.PointLight(0xff5500, 0, 4.5); light.position.set(0, 0.65, 0); g.add(light);
+            meta.coilMat = coilMat; meta.light = light;
+        } else if (type === 'valve') {
+            const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.36, 12), new THREE.MeshStandardMaterial({ color: 0xd4a017, metalness: 0.8 }));
+            pipe.rotation.z = Math.PI / 2; pipe.position.y = 0.30; g.add(pipe);
+            const solMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, emissive: 0x3b82f6, emissiveIntensity: 0 });
+            const sol = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.22, 0.2), solMat);
+            sol.position.y = 0.48; g.add(sol); meta.solMat = solMat;
+        } else if (type === 'lamp') {
+            const bar = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 2.8), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6 }));
+            bar.position.y = 2.85; g.add(bar);
+            const stripMat = new THREE.MeshStandardMaterial({ color: 0xe879f9, emissive: 0xd946ef, emissiveIntensity: 0 });
+            const strip = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.03, 2.65), stripMat);
+            strip.position.y = 2.78; g.add(strip);
+            const ptLight = new THREE.PointLight(0xe879f9, 0, 7.5); ptLight.position.y = 2.52; g.add(ptLight);
+            meta.stripMat = stripMat; meta.light = ptLight;
+        } else if (type === 'fan') {
+            const housing = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.2, 18), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.65 }));
+            housing.rotation.x = Math.PI / 2; housing.position.y = 2.25; g.add(housing);
+            const blades = new THREE.Group(); blades.position.set(0, 2.25, 0.08);
+            const bMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.4 });
+            for (let i = 0; i < 5; i++) {
+                const a = (i / 5) * Math.PI * 2;
+                const bl = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.36, 0.025), bMat);
+                bl.rotation.z = a;
+                bl.position.set(Math.sin(a) * 0.18, Math.cos(a) * 0.18, 0);
+                blades.add(bl);
+            }
+            g.add(blades); meta.blades = blades;
+        } else if (type === 'base') {
+            const box = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.44, 0.38), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 }));
+            g.add(box);
+            const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.68, 8), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+            ant.position.y = 0.54; g.add(ant);
+            loraBaseLedMat = new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x10b981, emissiveIntensity: 1.4 });
+            const led = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), loraBaseLedMat);
+            led.position.set(-0.18, 0.08, 0); g.add(led);
+            loraAlarmRing = new THREE.Mesh(
+                new THREE.RingGeometry(0.22, 0.32, 24),
+                new THREE.MeshBasicMaterial({ color: 0xf43f5e, side: THREE.DoubleSide, transparent: true, opacity: 0 })
+            );
+            loraAlarmRing.rotation.y = -Math.PI / 2; loraAlarmRing.position.set(-0.26, 0.15, 0);
+            g.add(loraAlarmRing);
+        }
+        return { group: g, meta };
+    }
+
+    function addDevice(type, x, y, z, fixed = false) {
+        const id = 'dev_' + (appState.nextDeviceUid++);
+        const { group, meta } = buildSceneDeviceMesh(type);
+        group.position.set(x, y, z);
+        group.traverse(c => {
+            if (c.isMesh) { c.userData.deviceId = id; c.userData.deviceType = type; }
+        });
+        devicesGroup.add(group);
+        const rec = { id, type, x, y, z, fixed, group, meta };
+        appState.devices.push(rec);
+        return rec;
+    }
+
+    function removeDeviceById(id) {
+        const idx = appState.devices.findIndex(d => d.id === id);
+        if (idx === -1 || appState.devices[idx].fixed) return;
+        devicesGroup.remove(appState.devices[idx].group);
+        appState.devices.splice(idx, 1);
+        rebuild3DLinks();
+        updateDeviceCounters();
+    }
+
+    function resetDefaultDevices() {
+        while (devicesGroup.children.length) devicesGroup.remove(devicesGroup.children[0]);
+        appState.devices = [];
+
+        addDevice('controller',  2.35, 0.16,  3.55, true);
+        addDevice('base',        8.12, 1.90, -1.60, true);
+        addDevice('heater',     -2.45, 0.16, -1.80, false);
+        addDevice('heater',     -2.45, 0.16,  1.80, false);
+        addDevice('sht40',      -0.45, 0.16, -1.75, false);
+        addDevice('sht40',       0.45, 0.16,  1.75, false);
+        addDevice('soil',       -1.45, 0.16, -1.85, false);
+        addDevice('soil',        1.45, 0.16, -1.85, false);
+        addDevice('soil',       -1.45, 0.16,  1.85, false);
+        addDevice('soil',        1.45, 0.16,  1.85, false);
+        addDevice('lamp',       -1.45, 0.00,  0.00, false);
+        addDevice('lamp',        1.45, 0.00,  0.00, false);
+        addDevice('fan',        -0.95, 0.16, -4.32, false);
+        addDevice('fan',         0.95, 0.16, -4.32, false);
+        addDevice('valve',      -0.85, 0.16, -3.75, false);
+        addDevice('valve',       0.85, 0.16, -3.75, false);
+
+        rebuild3DLinks();
+        updateDeviceCounters();
+    }
+
+    function rebuild3DLinks() {
+        while (linksGroup.children.length) linksGroup.remove(linksGroup.children[0]);
+        linkPulses = []; wifiRings = []; loraPackets = [];
+
+        const ctrl = appState.devices.find(d => d.type === 'controller');
+        const lora = appState.devices.find(d => d.type === 'base');
+        if (!ctrl) return;
+
+        const ctrlPos = new THREE.Vector3(ctrl.x, ctrl.y + 1.45, ctrl.z);
+        const ctrlAnt = new THREE.Vector3(ctrl.x + 0.16, ctrl.y + 2.35, ctrl.z);
+
+        for (let i = 0; i < 3; i++) {
+            const ring = new THREE.Mesh(
+                new THREE.RingGeometry(0.24, 0.30, 28),
+                new THREE.MeshBasicMaterial({ color: 0xa78bfa, side: THREE.DoubleSide, transparent: true, opacity: 0.55 })
+            );
+            ring.rotation.x = Math.PI / 2;
+            ring.position.copy(ctrlAnt);
+            ring.userData.phase = i / 3;
+            linksGroup.add(ring); wifiRings.push(ring);
+        }
+
+        if (lora) {
+            const loraAnt = new THREE.Vector3(lora.x, lora.y + 0.85, lora.z);
+            loraCurve = new THREE.CatmullRomCurve3([
+                ctrlAnt,
+                new THREE.Vector3((ctrlAnt.x + loraAnt.x) / 2, 6.2, (ctrlAnt.z + loraAnt.z) / 2),
+                loraAnt
+            ]);
+            loraArcMat = new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.58 });
+            const tube = new THREE.Mesh(new THREE.TubeGeometry(loraCurve, 32, 0.03, 6, false), loraArcMat);
+            linksGroup.add(tube);
+        }
+
+        appState.devices.forEach(dev => {
+            if (dev.type === 'controller' || dev.type === 'base') return;
+            const isSensor = (dev.type === 'sht40' || dev.type === 'soil');
+            const color = isSensor ? 0x22d3ee : 0xf59e0b;
+            const targetY = dev.type === 'lamp' ? 2.85 : dev.type === 'fan' ? 2.25 : dev.type === 'sht40' ? 1.75 : 0.55;
+            const endPos = new THREE.Vector3(dev.x, targetY, dev.z);
+            const midPos = new THREE.Vector3((ctrlPos.x + endPos.x) * 0.5, Math.max(0.45, (ctrlPos.y + endPos.y) * 0.5 + (isSensor ? 0.3 : -0.2)), (ctrlPos.z + endPos.z) * 0.5);
+
+            const curve = new THREE.CatmullRomCurve3(isSensor ? [endPos, midPos, ctrlPos] : [ctrlPos, midPos, endPos]);
+            linksGroup.add(new THREE.Mesh(
+                new THREE.TubeGeometry(curve, 18, 0.016, 5, false),
+                new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.42 })
+            ));
+
+            const pulse = new THREE.Mesh(new THREE.SphereGeometry(0.068, 7, 7), new THREE.MeshBasicMaterial({ color }));
+            linksGroup.add(pulse);
+            const relayKey = dev.type === 'heater' ? 'heater' : dev.type === 'valve' ? 'irrigation' : dev.type === 'fan' ? 'vent' : dev.type === 'lamp' ? 'light' : null;
+            linkPulses.push({ mesh: pulse, curve, isSensor, relayKey, t: Math.random() });
+        });
+
+        linksGroup.visible = appState.showLinks;
+    }
+
+    function spawnLoraPacket(isAlarm = false) {
+        if (!loraCurve || !linksGroup) return;
+        const pkt = new THREE.Mesh(
+            new THREE.SphereGeometry(isAlarm ? 0.22 : 0.13, 10, 10),
+            new THREE.MeshBasicMaterial({ color: isAlarm ? 0xf43f5e : 0x34d399 })
+        );
+        linksGroup.add(pkt);
+        loraPackets.push({ mesh: pkt, t: 0, speed: isAlarm ? 0.85 : 0.45 });
+    }
+
+    function buildSceneParticles() {
+        const wPos = new Float32Array(110 * 3);
+        for (let i = 0; i < 110; i++) {
+            const side = i % 2 === 0 ? -1.45 : 1.45;
+            wPos[i * 3] = side + (Math.random() - 0.5) * 1.4;
+            wPos[i * 3 + 1] = 0.6 + Math.random() * 0.6;
+            wPos[i * 3 + 2] = (Math.random() - 0.5) * 6.8;
+        }
+        const wGeo = new THREE.BufferGeometry();
+        wGeo.setAttribute('position', new THREE.BufferAttribute(wPos, 3));
+        waterParticles = new THREE.Points(wGeo, new THREE.PointsMaterial({ color: 0x38bdf8, size: 0.11, transparent: true, opacity: 0.9 }));
+        waterParticles.visible = false;
+        scene.add(waterParticles);
+
+        const hPos = new Float32Array(60 * 3);
+        for (let i = 0; i < 60; i++) {
+            hPos[i * 3] = -2.2 + Math.random() * 0.8;
+            hPos[i * 3 + 1] = 0.55 + Math.random() * 1.7;
+            hPos[i * 3 + 2] = (Math.random() - 0.5) * 5.2;
+        }
+        const hGeo = new THREE.BufferGeometry();
+        hGeo.setAttribute('position', new THREE.BufferAttribute(hPos, 3));
+        heatParticles = new THREE.Points(hGeo, new THREE.PointsMaterial({ color: 0xff7b00, size: 0.13, transparent: true, opacity: 0.8 }));
+        heatParticles.visible = false;
+        scene.add(heatParticles);
+    }
+
+    // =========================================================================
+    // 6. HIGH-CRAFT 3D HARDWARE PROTOTYPE VIEWER (ALL 8 DEVICES + SYMMETRIC EXPLODE)
+    // =========================================================================
+
+    let protoScene, protoCamera, protoRenderer, protoControls, protoRoot;
+    let protoExplodeParts = [];
+    let protoFanBlades = null;
+    let protoHeaterGlowMat = null;
+    let protoBaseCamDist = 3.8;
+    let protoTargetCamDist = 3.8;
+
+    function resizeProtoCanvas() {
+        const container = document.getElementById('proto-canvas-container');
+        if (!container || !protoRenderer || !protoCamera) return;
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+        if (w <= 0 || h <= 0) return;
+        protoRenderer.setSize(w, h, false);
+        protoCamera.aspect = w / h;
+        protoCamera.updateProjectionMatrix();
+        protoRenderer.render(protoScene, protoCamera);
+    }
+
+    function initProtoViewer() {
+        const container = document.getElementById('proto-canvas-container');
+        protoScene = new THREE.Scene();
+
+        // High-precision depth planes for Device Viewer: near = 0.15, far = 35
+        protoCamera = new THREE.PerspectiveCamera(
+            38,
+            Math.max(1, container.clientWidth) / Math.max(1, container.clientHeight),
+            0.15,
+            35
+        );
+        protoCamera.position.set(2.4, 1.8, 2.8);
+
+        protoRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+        protoRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        protoRenderer.setSize(container.clientWidth || 320, container.clientHeight || 245, false);
+        container.appendChild(protoRenderer.domElement);
+
+        protoControls = new THREE.OrbitControls(protoCamera, protoRenderer.domElement);
+        protoControls.enableDamping = true;
+        protoControls.dampingFactor = 0.08;
+        protoControls.autoRotate = true;
+        protoControls.autoRotateSpeed = 1.4;
+        protoControls.minDistance = 1.6;
+        protoControls.maxDistance = 11.0;
+
+        // Studio Three-Point + Hemisphere Lighting
+        protoScene.add(new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 0.85));
+        const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
+        keyLight.position.set(5, 7, 6);
+        protoScene.add(keyLight);
+
+        const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.85);
+        rimLight.position.set(-6, 4, -5);
+        protoScene.add(rimLight);
+
+        const fillLight = new THREE.DirectionalLight(0xfde68a, 0.45);
+        fillLight.position.set(-3, -4, 5);
+        protoScene.add(fillLight);
+
+        protoRoot = new THREE.Group();
+        protoScene.add(protoRoot);
+
+        const protoRO = new ResizeObserver(() => resizeProtoCanvas());
+        protoRO.observe(container);
+
+        buildPrototypeModel(appState.selectedDeviceType);
+    }
+
+    function addProtoPart(obj, offsetVec) {
+        obj.userData.basePos = obj.position.clone();
+        obj.userData.explodeOffset = offsetVec.clone();
+        protoRoot.add(obj);
+        protoExplodeParts.push(obj);
+    }
+
+    function resetProtoCameraView(immediate = false) {
+        if (!protoCamera || !protoControls) return;
+        protoControls.target.set(0, 0, 0);
+        protoTargetCamDist = protoBaseCamDist * (appState.protoExploded ? 1.35 : 1.0);
+        if (immediate) {
+            const dir = new THREE.Vector3(0.70, 0.48, 0.86).normalize();
+            protoCamera.position.copy(dir.multiplyScalar(protoTargetCamDist));
+            protoControls.update();
+        }
+    }
+
+    function buildPrototypeModel(type) {
+        while (protoRoot.children.length) protoRoot.remove(protoRoot.children[0]);
+        protoExplodeParts = [];
+        protoFanBlades = null;
+        protoHeaterGlowMat = null;
+
+        // Shared PBR Materials
+        const darkMetal  = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.72, roughness: 0.34 });
+        const steelMat   = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.85, roughness: 0.24 });
+        const chromeMat  = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.92, roughness: 0.16 });
+        const brassMat   = new THREE.MeshStandardMaterial({ color: 0xd4a017, metalness: 0.86, roughness: 0.26 });
+        const copperMat  = new THREE.MeshStandardMaterial({ color: 0xc2410c, metalness: 0.85, roughness: 0.28 });
+        const blackABS   = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.58, metalness: 0.08 });
+        const darkGrayIP = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.48, metalness: 0.15 });
+        const whiteUV    = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.36, metalness: 0.05 });
+        const orangeSeal = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.65 });
+        const greenPcb   = new THREE.MeshStandardMaterial({ map: makePcbTexture('#065f46', '#10b981'), roughness: 0.45, metalness: 0.12 });
+
+        if (type === 'controller') {
+            // 1) Rear Dark-Grey Flanged IP65 Enclosure + Mounting Ears + 4 PG9 Glands + 2 SMA Antennas
+            const rearG = new THREE.Group();
+            const backWall = new THREE.Mesh(new THREE.BoxGeometry(1.66, 1.96, 0.12), darkGrayIP);
+            backWall.position.z = -0.32;
+            const sL = new THREE.Mesh(new THREE.BoxGeometry(0.10, 1.96, 0.50), darkGrayIP); sL.position.set(-0.78, 0, -0.01);
+            const sR = sL.clone(); sR.position.x = 0.78;
+            const sT = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.10, 0.50), darkGrayIP); sT.position.set(0, 0.93, -0.01);
+            const sB = sT.clone(); sB.position.y = -0.93;
+            rearG.add(backWall, sL, sR, sT, sB);
+
+            // 4 Mounting ears + stainless bolts
+            [[-0.90, 0.80], [0.90, 0.80], [-0.90, -0.80], [0.90, -0.80]].forEach(([ex, ey]) => {
+                const ear = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 0.08), darkGrayIP);
+                ear.position.set(ex, ey, -0.35);
+                const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.12, 6), chromeMat);
+                bolt.rotation.x = Math.PI / 2; bolt.position.set(ex, ey, -0.32);
+                rearG.add(ear, bolt);
+            });
+
+            // 4 Bottom PG9 waterproof cable glands
+            [-0.48, -0.16, 0.16, 0.48].forEach(gx => {
+                const nut = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.072, 0.12, 6), darkGrayIP);
+                nut.position.set(gx, -1.04, -0.04);
+                const dome = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.065, 0.14, 12), blackABS);
+                dome.position.set(gx, -1.16, -0.04);
+                rearG.add(nut, dome);
+            });
+
+            // 2 External Black SMA Antennas (Wi-Fi + LoRa 868) with brass hex nuts
+            [[-0.46, 0.58], [0.46, 0.92]].forEach(([ax, len]) => {
+                const hex = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.12, 6), brassMat);
+                hex.position.set(ax, 1.04, -0.04);
+                const whip = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.046, len, 12), blackABS);
+                whip.position.set(ax, 1.10 + len / 2, -0.04);
+                rearG.add(hex, whip);
+            });
+            addProtoPart(rearG, new THREE.Vector3(0, 0, -0.62));
+
+            // 2) 2x 18650 Li-Ion UPS Batteries in Holder
+            const battG = new THREE.Group();
+            const holder = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.88, 0.18), blackABS);
+            holder.position.set(-0.40, -0.26, -0.14);
+            battG.add(holder);
+            const cellMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.35, metalness: 0.2 });
+            [-0.52, -0.28].forEach(bx => {
+                const cell = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.78, 16), cellMat);
+                cell.position.set(bx, -0.26, -0.09);
+                const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.035, 10), chromeMat);
+                cap.position.set(bx, 0.15, -0.09);
+                battG.add(cell, cap);
+            });
+            addProtoPart(battG, new THREE.Vector3(-0.36, -0.14, -0.24));
+
+            // 3) Main Green PCB + ESP32-S3-WROOM-1U + IPEX + SX1262 + RS-485 + 4 Blue Relays + Terminals
+            const pcbG = new THREE.Group();
+            const board = new THREE.Mesh(new THREE.BoxGeometry(1.40, 1.64, 0.05), greenPcb);
+            board.position.set(0, 0, 0.06);
+            pcbG.add(board);
+
+            // Metallic ESP32-S3-WROOM-1U RF shield + IPEX connector
+            const espCan = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.50, 0.07), chromeMat);
+            espCan.position.set(-0.36, 0.44, 0.125);
+            const espLbl = new THREE.Mesh(new THREE.PlaneGeometry(0.40, 0.46), new THREE.MeshBasicMaterial({
+                map: makeEspLabelTexture(), polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+            }));
+            espLbl.position.set(-0.36, 0.44, 0.185);
+            const ipex = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.04, 10), brassMat);
+            ipex.rotation.x = Math.PI / 2; ipex.position.set(-0.36, 0.73, 0.11);
+            pcbG.add(espCan, espLbl, ipex);
+
+            // SX1262 LoRa module + RS-485 IC
+            const sx = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, 0.06), brassMat);
+            sx.position.set(-0.38, -0.04, 0.12);
+            const rs485 = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.05), blackABS);
+            rs485.position.set(-0.04, -0.34, 0.115);
+            pcbG.add(sx, rs485);
+
+            // 4 Blue 10A Relay Cubes
+            const relayMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.32 });
+            for (let i = 0; i < 4; i++) {
+                const rel = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.25, 0.22), relayMat);
+                rel.position.set(0.38, 0.58 - i * 0.33, 0.20);
+                pcbG.add(rel);
+            }
+
+            // Green Screw Terminal Blocks
+            const term = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.16, 0.16), new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.4 }));
+            term.position.set(0, -0.68, 0.165);
+            pcbG.add(term);
+            for (let s = 0; s < 8; s++) {
+                const scr = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.04, 8), chromeMat);
+                scr.rotation.x = Math.PI / 2; scr.position.set(-0.52 + s * 0.15, -0.68, 0.27);
+                pcbG.add(scr);
+            }
+            addProtoPart(pcbG, new THREE.Vector3(0, 0, 0.04));
+
+            // 4) Orange Silicone Sealing Gasket Ring
+            const gasketG = new THREE.Group();
+            const gT = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.045, 0.045), orangeSeal); gT.position.set(0, 0.91, 0.28);
+            const gB = gT.clone(); gB.position.y = -0.91;
+            const gL = new THREE.Mesh(new THREE.BoxGeometry(0.045, 1.78, 0.045), orangeSeal); gL.position.set(-0.76, 0, 0.28);
+            const gR = gL.clone(); gR.position.x = 0.76;
+            gasketG.add(gT, gB, gL, gR);
+            addProtoPart(gasketG, new THREE.Vector3(0, 0, 0.34));
+
+            // 5) Clear Polycarbonate Hinged Lid + Side Latches + Front OLED + Knurled Rotary Encoder
+            const lidG = new THREE.Group();
+            const clearLidMat = new THREE.MeshStandardMaterial({
+                color: 0xdbeafe, transparent: true, opacity: 0.34,
+                roughness: 0.12, metalness: 0.05, depthWrite: false, side: THREE.FrontSide
+            });
+            const lidGlass = new THREE.Mesh(new THREE.BoxGeometry(1.64, 1.94, 0.07), clearLidMat);
+            lidGlass.position.z = 0.36;
+            lidG.add(lidGlass);
+
+            // Side latches
+            [0.45, -0.45].forEach(ly => {
+                const latch = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.26, 0.14), blackABS);
+                latch.position.set(0.84, ly, 0.34);
+                const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.24, 10), darkGrayIP);
+                hinge.position.set(-0.84, ly, 0.34);
+                lidG.add(latch, hinge);
+            });
+
+            // Front OLED bezel + crisp CanvasTexture display
+            const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.54, 0.045), blackABS);
+            bezel.position.set(-0.14, 0.44, 0.42);
+            const oled = new THREE.Mesh(
+                new THREE.PlaneGeometry(0.86, 0.44),
+                new THREE.MeshBasicMaterial({
+                    map: makeOledTexture('AGRONODE IP65', '23.4°C | 64%', 'VPD 1.02 • LoRa OK', '#22d3ee'),
+                    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+                })
+            );
+            oled.position.set(-0.14, 0.44, 0.47);
+            lidG.add(bezel, oled);
+
+            // Knurled rotary encoder knob
+            const encBase = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.21, 0.06, 20), darkMetal);
+            encBase.rotation.x = Math.PI / 2; encBase.position.set(0.42, -0.32, 0.43);
+            const encKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.16, 0.16, 24), steelMat);
+            encKnob.rotation.x = Math.PI / 2; encKnob.position.set(0.42, -0.32, 0.54);
+            lidG.add(encBase, encKnob);
+            addProtoPart(lidG, new THREE.Vector3(0, 0, 0.65));
+
+            protoBaseCamDist = 4.3;
+
+        } else if (type === 'sht40') {
+            // 1) Top PG7 Gland + Shielded Cable + Top Cap
+            const topG = new THREE.Group();
+            const topCap = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.56, 0.12, 24), whiteUV);
+            topCap.position.y = 0.68;
+            const pg7 = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.22, 6), darkGrayIP);
+            pg7.position.y = 0.85;
+            const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.36, 12), blackABS);
+            cable.position.y = 1.12;
+            topG.add(topCap, pg7, cable);
+            addProtoPart(topG, new THREE.Vector3(0, 0.56, 0));
+
+            // 2) 6 Stacked White UV-Stabilized Louvered Saucer Plates + 3 Brass Threaded Standoffs & Nuts
+            const shieldG = new THREE.Group();
+            for (let i = 0; i < 6; i++) {
+                const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.60, 0.065, 24), whiteUV);
+                plate.position.y = 0.48 - i * 0.16;
+                shieldG.add(plate);
+            }
+            for (let r = 0; r < 3; r++) {
+                const a = (r / 3) * Math.PI * 2;
+                const rx = Math.cos(a) * 0.40, rz = Math.sin(a) * 0.40;
+                const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 1.05, 10), brassMat);
+                rod.position.set(rx, 0.08, rz);
+                const nutT = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.05, 6), brassMat);
+                nutT.position.set(rx, 0.60, rz);
+                const nutB = nutT.clone(); nutB.position.y = -0.44;
+                shieldG.add(rod, nutT, nutB);
+            }
+            addProtoPart(shieldG, new THREE.Vector3(-0.48, 0.06, 0));
+
+            // 3) Purple Miniature SHT40 PCB + Metallic Sensirion IC
+            const pcbG = new THREE.Group();
+            const purplePcb = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.56, 0.05), new THREE.MeshStandardMaterial({ color: 0x7e22ce, roughness: 0.4 }));
+            purplePcb.position.y = -0.06;
+            const sensIc = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.13, 0.045), chromeMat);
+            sensIc.position.set(0, -0.18, 0.055);
+            const hdr = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.10, 0.10), whiteUV);
+            hdr.position.set(0, 0.16, 0.075);
+            pcbG.add(purplePcb, sensIc, hdr);
+            addProtoPart(pcbG, new THREE.Vector3(0.46, 0, 0.22));
+
+            // 4) Stainless Mesh Cylinder + White Hydrophobic PTFE Membrane Disc + Sintered Thimble
+            const ptfeG = new THREE.Group();
+            const meshCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.23, 0.34, 18), steelMat);
+            meshCyl.position.y = -0.32;
+            const ptfeDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.05, 18), whiteUV);
+            ptfeDisc.position.y = -0.52;
+            const thimble = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.21, 0.40, 20), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.75, metalness: 0.35 }));
+            thimble.position.y = -0.76;
+            ptfeG.add(meshCyl, ptfeDisc, thimble);
+            addProtoPart(ptfeG, new THREE.Vector3(0, -0.60, 0));
+
+            protoBaseCamDist = 3.6;
+
+        } else if (type === 'soil') {
+            // 1) Ergonomic Matte-Black IP68 Potted Resin Head + Green LED + Strain-Relief Boot
+            const headG = new THREE.Group();
+            const cap = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.56, 0.26), blackABS);
+            cap.position.y = 0.68;
+            const boot = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.115, 0.26, 12), darkMetal);
+            boot.position.y = 1.09;
+            const cab = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.32, 10), blackABS);
+            cab.position.y = 1.38;
+            const led = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 10), new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x10b981, emissiveIntensity: 1.5 }));
+            led.position.set(0.22, 0.76, 0.16);
+            headG.add(cap, boot, cab, led);
+            addProtoPart(headG, new THREE.Vector3(0, 0.54, 0.28));
+
+            // 2) Green Oscillator PCB + Black Rubber O-Ring
+            const oscG = new THREE.Group();
+            const pcb = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.42, 0.05), greenPcb);
+            pcb.position.set(0, 0.62, -0.02);
+            const oring = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.028, 10, 24), orangeSeal);
+            oring.rotation.x = Math.PI / 2; oring.position.set(0, 0.38, 0);
+            oscG.add(pcb, oring);
+            addProtoPart(oscG, new THREE.Vector3(0, 0.16, -0.45));
+
+            // 3) Dual-Prong FR4 Capacitive Fork with Gold-Plated Interdigitated Traces
+            const forkG = new THREE.Group();
+            const forkTex = makeSoilGoldForkTexture();
+            const forkMat = new THREE.MeshStandardMaterial({ map: forkTex, roughness: 0.35, metalness: 0.35 });
+            [-0.22, 0.04].forEach(px => {
+                const prong = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.28, 0.055), forkMat);
+                prong.position.set(px, -0.26, 0);
+                const tip = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.22, 4), blackABS);
+                tip.rotation.x = Math.PI; tip.rotation.y = Math.PI / 4; tip.scale.set(1, 1, 0.3);
+                tip.position.set(px, -1.01, 0);
+                forkG.add(prong, tip);
+            });
+            const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.14, 0.06), blackABS);
+            bridge.position.set(-0.09, 0.36, 0);
+            forkG.add(bridge);
+            addProtoPart(forkG, new THREE.Vector3(-0.36, -0.35, 0));
+
+            // 4) Parallel Stainless Steel DS18B20 Temperature Probe
+            const dsG = new THREE.Group();
+            const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 1.12, 16), chromeMat);
+            tube.position.set(0.38, -0.18, 0);
+            const tip = new THREE.Mesh(new THREE.SphereGeometry(0.065, 14, 12), chromeMat);
+            tip.position.set(0.38, -0.74, 0);
+            const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.16, 12), blackABS);
+            collar.position.set(0.38, 0.42, 0);
+            dsG.add(tube, tip, collar);
+            addProtoPart(dsG, new THREE.Vector3(0.48, -0.22, 0));
+
+            protoBaseCamDist = 3.7;
+
+        } else if (type === 'heater') {
+            const redCoat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, metalness: 0.4, roughness: 0.38 });
+
+            // 1) Powder-Coated Red/Dark-Grey Sheet-Metal Casing + U-Shaped Floor Stand Legs + Side Knob/Switch
+            const caseG = new THREE.Group();
+            const topP = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.08, 0.86), redCoat); topP.position.y = 0.56;
+            const botP = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.08, 0.86), darkMetal); botP.position.y = -0.36;
+            const sideL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.88, 0.86), redCoat); sideL.position.set(-0.84, 0.10, 0);
+            const sideR = sideL.clone(); sideR.position.x = 0.84;
+            // Sturdy U-shaped tubular floor legs
+            [-0.76, 0.76].forEach(lx => {
+                const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.06, 12), blackABS);
+                foot.rotation.x = Math.PI / 2; foot.position.set(lx, -0.56, 0);
+                const legF = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.24, 10), blackABS);
+                legF.position.set(lx, -0.44, 0.36);
+                const legB = legF.clone(); legB.position.z = -0.36;
+                caseG.add(foot, legF, legB);
+            });
+            // Side thermostat knob + red power switch + 220V cord
+            const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.10, 16), blackABS);
+            knob.rotation.z = Math.PI / 2; knob.position.set(0.93, 0.24, 0.12);
+            const sw = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, 0.10), new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xe11d48, emissiveIntensity: 0.7 }));
+            sw.position.set(0.92, -0.04, 0.12);
+            const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.48, 8), blackABS);
+            cord.rotation.z = Math.PI / 3; cord.position.set(1.06, -0.32, -0.22);
+            caseG.add(topP, botP, sideL, sideR, knob, sw, cord);
+            addProtoPart(caseG, new THREE.Vector3(0, -0.38, 0));
+
+            // 2) Aluminum Heat Reflector
+            const reflG = new THREE.Group();
+            const refl = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.76, 0.05), chromeMat);
+            refl.position.set(0, 0.10, -0.14);
+            reflG.add(refl);
+            addProtoPart(reflG, new THREE.Vector3(0, 0.04, -0.26));
+
+            // 3) Rear Axial Fan inside Protective Ring
+            const fanG = new THREE.Group();
+            const ring = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.03, 10, 24), blackABS);
+            ring.position.set(0, 0.10, -0.44);
+            const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.12, 16), darkMetal);
+            hub.rotation.x = Math.PI / 2; hub.position.set(0, 0.10, -0.42);
+            const rearBlades = new THREE.Group();
+            rearBlades.position.set(0, 0.10, -0.42);
+            for (let b = 0; b < 5; b++) {
+                const a = (b / 5) * Math.PI * 2;
+                const bl = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.28, 0.02), steelMat);
+                bl.position.set(Math.sin(a) * 0.18, Math.cos(a) * 0.18, 0);
+                bl.rotation.z = -a; bl.rotation.y = 0.35;
+                rearBlades.add(bl);
+            }
+            protoFanBlades = rearBlades;
+            fanG.add(ring, hub, rearBlades);
+            addProtoPart(fanG, new THREE.Vector3(0, 0, -0.68));
+
+            // 4) Glowing Orange-Red Spiral Heating Coils / Finned ТЭН Tubes
+            const coilG = new THREE.Group();
+            protoHeaterGlowMat = new THREE.MeshStandardMaterial({
+                color: 0xf97316, emissive: 0xff4500, emissiveIntensity: 1.15, roughness: 0.3, metalness: 0.3
+            });
+            [-0.12, 0.10, 0.32].forEach(cy => {
+                const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 1.46, 12), protoHeaterGlowMat);
+                tube.rotation.z = Math.PI / 2; tube.position.set(0, cy, 0.12);
+                coilG.add(tube);
+                for (let f = -6; f <= 6; f++) {
+                    const ringFin = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.014, 6, 12), protoHeaterGlowMat);
+                    ringFin.rotation.y = Math.PI / 2; ringFin.position.set(f * 0.11, cy, 0.12);
+                    coilG.add(ringFin);
+                }
+            });
+            addProtoPart(coilG, new THREE.Vector3(0, 0.12, 0.24));
+
+            // 5) Front Horizontal Safety Louver Grille
+            const grilleG = new THREE.Group();
+            const gFrameT = new THREE.Mesh(new THREE.BoxGeometry(1.68, 0.07, 0.06), darkMetal); gFrameT.position.set(0, 0.50, 0.44);
+            const gFrameB = gFrameT.clone(); gFrameB.position.y = -0.30;
+            grilleG.add(gFrameT, gFrameB);
+            for (let s = 0; s < 6; s++) {
+                const slat = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.032, 0.08), darkMetal);
+                slat.position.set(0, -0.18 + s * 0.12, 0.44);
+                slat.rotation.x = 0.25;
+                grilleG.add(slat);
+            }
+            addProtoPart(grilleG, new THREE.Vector3(0, 0.05, 0.68));
+
+            protoBaseCamDist = 4.1;
+
+        } else if (type === 'valve') {
+            // 1) Heavy Cast-Brass T-Shaped Valve Body + Hex 3/4" BSP Ports + Thread Rings + Arrow
+            const bodyG = new THREE.Group();
+            const chamber = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.42, 0.46, 20), brassMat);
+            chamber.position.y = -0.44;
+            const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.23, 1.50, 20), brassMat);
+            pipe.rotation.z = Math.PI / 2; pipe.position.y = -0.44;
+            [-0.56, 0.56].forEach(hx => {
+                const hex = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.18, 6), brassMat);
+                hex.rotation.z = Math.PI / 2; hex.position.set(hx, -0.44, 0);
+                bodyG.add(hex);
+            });
+            [-0.80, -0.72, 0.72, 0.80].forEach(tx => {
+                const tr = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.024, 8, 20), brassMat);
+                tr.rotation.y = Math.PI / 2; tr.position.set(tx, -0.44, 0);
+                bodyG.add(tr);
+            });
+            // Flow direction arrow on side
+            const arr = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.16, 4), darkMetal);
+            arr.rotation.z = -Math.PI / 2; arr.position.set(0.06, -0.44, 0.42);
+            bodyG.add(chamber, pipe, arr);
+            addProtoPart(bodyG, new THREE.Vector3(0, -0.58, 0));
+
+            // 2) Black EPDM Diaphragm Membrane
+            const diaG = new THREE.Group();
+            const epdm = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.065, 22), blackABS);
+            epdm.position.y = -0.17;
+            diaG.add(epdm);
+            addProtoPart(diaG, new THREE.Vector3(0, -0.22, 0));
+
+            // 3) Stainless 4-Bolt Bonnet Flange + Spring + Plunger Armature
+            const armG = new THREE.Group();
+            const bonnet = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.09, 0.68), steelMat);
+            bonnet.position.y = -0.06;
+            [[-0.25, -0.25], [0.25, -0.25], [-0.25, 0.25], [0.25, 0.25]].forEach(([bx, bz]) => {
+                const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.14, 6), chromeMat);
+                bolt.position.set(bx, -0.03, bz);
+                armG.add(bolt);
+            });
+            const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.56, 16), chromeMat);
+            stem.position.y = 0.26;
+            for (let s = 0; s < 4; s++) {
+                const sp = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.018, 8, 18), chromeMat);
+                sp.rotation.x = Math.PI / 2; sp.position.y = 0.06 + s * 0.065;
+                armG.add(sp);
+            }
+            armG.add(bonnet, stem);
+            addProtoPart(armG, new THREE.Vector3(0, 0.06, 0));
+
+            // 4) Black Encapsulated 12V DC Solenoid Coil + Copper Core + Red Manual Override Lever
+            const coilG = new THREE.Group();
+            const coilBlk = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.60, 0.66), blackABS);
+            coilBlk.position.y = 0.34;
+            const copperCore = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.44, 18), copperMat);
+            copperCore.position.y = 0.34;
+            const topNut = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.10, 6), chromeMat);
+            topNut.position.y = 0.69;
+            const redLever = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.28, 0.08), new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.35 }));
+            redLever.position.set(-0.38, 0.18, 0); redLever.rotation.z = 0.45;
+            coilG.add(coilBlk, copperCore, topNut, redLever);
+            addProtoPart(coilG, new THREE.Vector3(0, 0.46, 0));
+
+            // 5) DIN 43650 Connector + Cable
+            const dinG = new THREE.Group();
+            const din = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.34, 0.32), darkMetal);
+            din.position.set(0.49, 0.34, 0);
+            const cab = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.42, 10), blackABS);
+            cab.position.set(0.54, 0.02, 0);
+            dinG.add(din, cab);
+            addProtoPart(dinG, new THREE.Vector3(0.56, 0.46, 0));
+
+            protoBaseCamDist = 3.7;
+
+        } else if (type === 'fan') {
+            // 1) Industrial Square Dark-Steel Mounting Frame + Corner Holes + Venturi Shroud
+            const frameG = new THREE.Group();
+            const fT = 0.24;
+            const bTop = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.18, fT), darkMetal); bTop.position.y = 0.80;
+            const bBot = bTop.clone(); bBot.position.y = -0.80;
+            const bL   = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.42, fT), darkMetal); bL.position.x = -0.80;
+            const bR   = bL.clone(); bR.position.x = 0.80;
+            const venturi = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.10, 12, 32), darkMetal);
+            frameG.add(bTop, bBot, bL, bR, venturi);
+            [[-0.78, 0.78], [0.78, 0.78], [-0.78, -0.78], [0.78, -0.78]].forEach(([hx, hy]) => {
+                const hole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, fT + 0.05, 10), chromeMat);
+                hole.rotation.x = Math.PI / 2; hole.position.set(hx, hy, 0);
+                frameG.add(hole);
+            });
+            addProtoPart(frameG, new THREE.Vector3(0, 0, -0.45));
+
+            // 2) Copper-Wound Stator & Motor Struts
+            const statorG = new THREE.Group();
+            const stator = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.34, 20), copperMat);
+            stator.rotation.x = Math.PI / 2; stator.position.z = -0.04;
+            statorG.add(stator);
+            for (let s = 0; s < 4; s++) {
+                const a = (s * Math.PI) / 2 + Math.PI / 4;
+                const strut = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.72, 0.04), darkMetal);
+                strut.position.set(Math.cos(a) * 0.42, Math.sin(a) * 0.42, -0.14);
+                strut.rotation.z = a + Math.PI / 2;
+                statorG.add(strut);
+            }
+            addProtoPart(statorG, new THREE.Vector3(0, 0, -0.05));
+
+            // 3) 5 Swept Aerodynamic Blades Impeller (Smoothly Rotating)
+            const impG = new THREE.Group();
+            impG.position.z = 0.14;
+            const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.22, 0.16, 20), blackABS);
+            hub.rotation.x = Math.PI / 2;
+            impG.add(hub);
+            const bladeMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.38, roughness: 0.28 });
+            for (let b = 0; b < 5; b++) {
+                const a = (b / 5) * Math.PI * 2;
+                const holder = new THREE.Group();
+                holder.rotation.z = a;
+                const blade = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.52, 0.032), bladeMat);
+                blade.position.set(0.04, 0.42, 0);
+                blade.rotation.y = 0.42;
+                holder.add(blade);
+                impG.add(holder);
+            }
+            protoFanBlades = impG;
+            addProtoPart(impG, new THREE.Vector3(0, 0, 0.32));
+
+            // 4) Concentric Wire Finger Guard
+            const guardG = new THREE.Group();
+            guardG.position.z = 0.32;
+            [0.24, 0.44, 0.64, 0.78].forEach(r => {
+                guardG.add(new THREE.Mesh(new THREE.TorusGeometry(r, 0.015, 8, 28), chromeMat));
+            });
+            for (let k = 0; k < 4; k++) {
+                const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1.56, 8), chromeMat);
+                sp.rotation.z = (k * Math.PI) / 4;
+                guardG.add(sp);
+            }
+            addProtoPart(guardG, new THREE.Vector3(0, 0, 0.68));
+
+            // 5) Side 12V Stainless Linear Actuator Cylinder + Extendable Piston Rod + Clevis Bracket
+            const actG = new THREE.Group();
+            actG.position.set(0, -1.08, 0);
+            const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.96, 16), steelMat);
+            cyl.rotation.z = Math.PI / 2; cyl.position.x = -0.18;
+            const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.66, 12), chromeMat);
+            rod.rotation.z = Math.PI / 2; rod.position.x = 0.56;
+            const clevis = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.14), darkMetal);
+            clevis.position.set(0.92, 0, 0);
+            const motorBox = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.24, 0.20), blackABS);
+            motorBox.position.set(-0.68, -0.06, 0);
+            actG.add(cyl, rod, clevis, motorBox);
+            addProtoPart(actG, new THREE.Vector3(0, -0.42, 0.18));
+
+            protoBaseCamDist = 4.3;
+
+        } else if (type === 'lamp') {
+            // 1) IP67 LED Driver Box + 2 Stainless Hanging Eyebolts
+            const drvG = new THREE.Group();
+            const drv = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.24, 0.36), darkMetal);
+            drv.position.y = 0.44;
+            drvG.add(drv);
+            [-0.95, 0.95].forEach(ex => {
+                const eye = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.018, 8, 16), chromeMat);
+                eye.position.set(ex, 0.40, 0);
+                drvG.add(eye);
+            });
+            addProtoPart(drvG, new THREE.Vector3(0, 0.56, 0));
+
+            // 2) Extruded Dark Anodized Aluminum Heatsink Bar with Longitudinal Cooling Fins
+            const hsG = new THREE.Group();
+            const base = new THREE.Mesh(new THREE.BoxGeometry(2.36, 0.08, 0.58), darkMetal);
+            base.position.y = 0.12;
+            hsG.add(base);
+            for (let f = 0; f < 8; f++) {
+                const fin = new THREE.Mesh(new THREE.BoxGeometry(2.32, 0.18, 0.026), darkMetal);
+                fin.position.set(0, 0.25, -0.245 + f * 0.07);
+                hsG.add(fin);
+            }
+            [-1.20, 1.20].forEach(ex => {
+                const cap = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.30, 0.62), blackABS);
+                cap.position.set(ex, 0.14, 0);
+                hsG.add(cap);
+            });
+            addProtoPart(hsG, new THREE.Vector3(0, 0.16, 0));
+
+            // 3) White Aluminum MCPCB Strip with Warm-White (4000K) & Deep-Red (660nm) SMD LEDs
+            const ledG = new THREE.Group();
+            const mcpcb = new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.04, 0.48), whiteUV);
+            mcpcb.position.y = 0.01;
+            ledG.add(mcpcb);
+            const mWarm = new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xfde68a, emissiveIntensity: 1.5 });
+            const mRed  = new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xe11d48, emissiveIntensity: 1.9 });
+            for (let r = 0; r < 3; r++) {
+                for (let c = 0; c < 11; c++) {
+                    const smd = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.03, 0.085), (c + r) % 3 === 0 ? mRed : mWarm);
+                    smd.position.set(-0.98 + c * 0.196, -0.035, -0.14 + r * 0.14);
+                    ledG.add(smd);
+                }
+            }
+            addProtoPart(ledG, new THREE.Vector3(0, -0.16, 0));
+
+            // 4) Silicone Gasket + Frosted Polycarbonate Optical Diffuser Lens
+            const diffG = new THREE.Group();
+            const gask = new THREE.Mesh(new THREE.BoxGeometry(2.28, 0.03, 0.50), orangeSeal);
+            gask.position.y = -0.09;
+            const lens = new THREE.Mesh(
+                new THREE.BoxGeometry(2.30, 0.07, 0.54),
+                new THREE.MeshStandardMaterial({ color: 0xf5d0fe, transparent: true, opacity: 0.42, roughness: 0.25, depthWrite: false, side: THREE.FrontSide })
+            );
+            lens.position.y = -0.18;
+            diffG.add(gask, lens);
+            addProtoPart(diffG, new THREE.Vector3(0, -0.56, 0));
+
+            protoBaseCamDist = 4.2;
+
+        } else if (type === 'base') {
+            // 1) Rear Weighted Matte Graphite ABS Base + USB-C + Vertical 868 MHz SMA Whip Antenna
+            const rearG = new THREE.Group();
+            const back = new THREE.Mesh(new THREE.BoxGeometry(1.76, 1.06, 0.42), darkMetal);
+            back.position.z = -0.24;
+            const foot = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.10, 0.68), blackABS);
+            foot.position.set(0, -0.56, -0.10);
+            const usbc = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.08, 0.18), chromeMat);
+            usbc.position.set(0.90, -0.34, -0.24);
+            const sma = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.14, 6), brassMat);
+            sma.position.set(0.64, 0.60, -0.24);
+            const whip = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.052, 1.15, 14), blackABS);
+            whip.position.set(0.64, 1.24, -0.24);
+            rearG.add(back, foot, usbc, sma, whip);
+            addProtoPart(rearG, new THREE.Vector3(0, 0, -0.58));
+
+            // 2) Main PCB + ESP32 + SX1262 + Brass Piezo Buzzer Disc + Li-Po Pouch Battery
+            const pcbG = new THREE.Group();
+            const pcb = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.86, 0.05), greenPcb);
+            pcb.position.z = 0.02;
+            const esp = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.40, 0.06), chromeMat);
+            esp.position.set(-0.42, 0.12, 0.08);
+            const sx = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, 0.06), brassMat);
+            sx.position.set(0.44, 0.14, 0.08);
+            const piezo = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.06, 20), brassMat);
+            piezo.rotation.x = Math.PI / 2; piezo.position.set(0, -0.18, 0.09);
+            const lipo = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.46, 0.10), steelMat);
+            lipo.position.set(0, 0.08, -0.09);
+            pcbG.add(pcb, esp, sx, piezo, lipo);
+            addProtoPart(pcbG, new THREE.Vector3(0, 0, 0.04));
+
+            // 3) Tilted Front Bezel + IPS Display + Perforated Buzzer Grille + Large Red "СБРОС ТРЕВОГИ" Button + RGB Strip
+            const frontG = new THREE.Group();
+            const bezel = new THREE.Mesh(new THREE.BoxGeometry(1.80, 1.10, 0.18), darkGrayIP);
+            bezel.position.z = 0.28;
+            frontG.add(bezel);
+
+            const scrFrame = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.62, 0.04), blackABS);
+            scrFrame.position.set(-0.28, 0.14, 0.39);
+            const ips = new THREE.Mesh(
+                new THREE.PlaneGeometry(0.96, 0.52),
+                new THREE.MeshBasicMaterial({
+                    map: makeOledTexture('ТЕПЛИЦА #1 | OK', '23.4°C  64%', 'LoRa -68 dBm', '#10b981'),
+                    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+                })
+            );
+            ips.position.set(-0.28, 0.14, 0.435);
+            frontG.add(scrFrame, ips);
+
+            // Perforated piezo buzzer grille
+            for (let gx = -1; gx <= 1; gx++) {
+                for (let gy = -1; gy <= 1; gy++) {
+                    const dot = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.03, 10), blackABS);
+                    dot.rotation.x = Math.PI / 2;
+                    dot.position.set(-0.44 + gx * 0.11, -0.32 + gy * 0.09, 0.395);
+                    frontG.add(dot);
+                }
+            }
+
+            // Large Red "СБРОС ТРЕВОГИ" button
+            const btnRing = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.06, 20), blackABS);
+            btnRing.rotation.x = Math.PI / 2; btnRing.position.set(0.54, -0.02, 0.40);
+            const redBtn = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.18, 0.19, 0.11, 20),
+                new THREE.MeshStandardMaterial({ color: 0xe11d48, emissive: 0x9f1239, emissiveIntensity: 0.45, roughness: 0.3 })
+            );
+            redBtn.rotation.x = Math.PI / 2; redBtn.position.set(0.54, -0.02, 0.46);
+            frontG.add(btnRing, redBtn);
+
+            // RGB Status LED Strip
+            const rgbStrip = new THREE.Mesh(
+                new THREE.BoxGeometry(1.56, 0.05, 0.04),
+                new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x10b981, emissiveIntensity: 1.5 })
+            );
+            rgbStrip.position.set(0, -0.47, 0.39);
+            frontG.add(rgbStrip);
+            addProtoPart(frontG, new THREE.Vector3(0, 0, 0.62));
+
+            protoBaseCamDist = 3.9;
+        }
+
+        resetProtoCameraView(true);
+    }
+
+    function selectPrototype(type) {
+        appState.selectedDeviceType = type;
+        appState.protoExploded = false;
+        const btnExp = document.getElementById('btn-proto-explode');
+        if (btnExp) btnExp.textContent = '💥 Разобрать корпус';
+        buildPrototypeModel(type);
+        renderBomUI();
+    }
+
+    // =========================================================================
+    // 7. SIMULATION PHYSICS & EDGE FIRMWARE LOOP
+    // =========================================================================
+
+    function compileEdgeCode(src) {
+        const errEl = document.getElementById('code-error');
+        const badge = document.getElementById('code-badge');
+        try {
+            const wrapped = new Function(`${src}\nif (typeof controlLoop !== 'function') throw new Error('Нужна функция controlLoop(sensors, target, state)'); return controlLoop;`);
+            appState.controlLoopFn = wrapped();
+            errEl.classList.add('hidden');
+            badge.textContent = '✓ Загружено';
+            badge.className = 'text-[10.5px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 font-medium';
+            addEdgeLog('Прошивка ESP32-S3 обновлена');
+        } catch (e) {
+            errEl.textContent = 'Ошибка: ' + e.message;
+            errEl.classList.remove('hidden');
+            badge.textContent = '✕ Ошибка';
+            badge.className = 'text-[10.5px] px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/35 font-medium';
+            addEdgeLog('Ошибка: ' + e.message, 'err');
+        }
+    }
+
+    function triggerAlarm(msg) {
+        const now = performance.now();
+        if (now - appState.lastAlarmTs < 3800 && appState.alarmText === msg) return;
+        appState.lastAlarmTs = now;
+        appState.alarmActive = true;
+        appState.alarmText = msg;
+
+        document.getElementById('scene-alarm-text').textContent = msg;
+        document.getElementById('scene-alarm-toast').classList.remove('hidden');
+        document.getElementById('phone-alarm-msg').textContent = msg;
+        document.getElementById('phone-alarm-banner').classList.remove('hidden');
+
+        addEdgeLog('TX LoRa ALARM: ' + msg, 'warn');
+        spawnLoraPacket(true);
+    }
+
+    let histAccum = 0;
+    function stepSimulation(dt) {
+        const simDeltaMin = dt * 2.2 * appState.simSpeed;
+        appState.simMinutes = (appState.simMinutes + simDeltaMin) % 1440;
+        const hour = appState.simMinutes / 60;
+
+        const diurnal = -Math.cos(((hour - 4) / 24) * Math.PI * 2);
+        const targetOut = appState.stressMode === 'freeze'
+            ? (-10.0 + diurnal * 2.0)
+            : appState.stressMode === 'heat'
+            ? (38.0 + diurnal * 2.2)
+            : (17.5 + diurnal * 5.0);
+        appState.outdoorTemp += (targetOut - appState.outdoorTemp) * Math.min(1, dt * 1.5);
+
+        if (appState.power220V) {
+            appState.battery = Math.min(100, appState.battery + simDeltaMin * 0.12);
+        } else {
+            appState.battery = Math.max(0, appState.battery - simDeltaMin * 0.15);
+        }
+
+        if (appState.autoMode && appState.controlLoopFn) {
+            const sensors = {
+                airTemp: appState.airTemp, airHum: appState.airHum,
+                vpd: appState.vpd, dewPoint: appState.dewPoint,
+                soilMoisture: appState.soilMoisture, hour: Math.floor(hour),
+                power220V: appState.power220V, battery: appState.battery
+            };
+            const target = getAggregateCropTarget();
+            const proxy = {
+                heater: appState.relays.heater, irrigation: appState.relays.irrigation,
+                vent: appState.relays.vent, light: appState.relays.light, alarm: triggerAlarm
+            };
+            try {
+                appState.controlLoopFn(sensors, target, proxy);
+                appState.relays.heater = Boolean(proxy.heater);
+                appState.relays.irrigation = Boolean(proxy.irrigation);
+                appState.relays.vent = Boolean(proxy.vent);
+                appState.relays.light = Boolean(proxy.light);
+            } catch (e) {
+                addEdgeLog('Runtime: ' + e.message, 'err');
+            }
+        }
+
+        const nHeaters = appState.devices.filter(d => d.type === 'heater').length;
+        const nVents   = appState.devices.filter(d => d.type === 'fan').length;
+        const nIrr     = appState.devices.filter(d => d.type === 'valve').length;
+        const nLights  = appState.devices.filter(d => d.type === 'lamp').length;
+
+        const effHeat  = appState.relays.heater && appState.power220V && nHeaters > 0;
+        const effVent  = appState.relays.vent && appState.power220V && nVents > 0;
+        const effLight = appState.relays.light && appState.power220V && nLights > 0;
+        const effIrr   = appState.relays.irrigation && (appState.power220V || appState.battery > 1) && nIrr > 0;
+
+        const dtPhys = Math.min(simDeltaMin * 0.045, 0.35);
+        const sun = Math.max(0, Math.sin(((hour - 6) / 14) * Math.PI));
+
+        let dT = (appState.outdoorTemp - appState.airTemp) * 0.14 + sun * (appState.stressMode === 'freeze' ? 0.35 : 1.3);
+        if (effHeat) dT += 2.2 * Math.min(3, nHeaters);
+        if (effLight) dT += 0.25 * Math.min(3, nLights);
+        if (effVent) dT += (appState.outdoorTemp - appState.airTemp) * (0.4 * Math.min(3, nVents)) - 0.25;
+        appState.airTemp = Math.max(-15, Math.min(48, appState.airTemp + dT * dtPhys));
+
+        let dH = 0.22;
+        if (effIrr) dH += 1.25 * Math.min(2, nIrr);
+        if (effHeat) dH -= 0.9 * Math.min(2, nHeaters);
+        if (effVent) dH += (48 - appState.airHum) * (0.3 * Math.min(3, nVents));
+        appState.airHum = Math.max(20, Math.min(98, appState.airHum + dH * dtPhys));
+
+        appState.dewPoint = calcDewPoint(appState.airTemp, appState.airHum);
+        appState.vpd = calcVPD(appState.airTemp, appState.airHum);
+
+        let dSoil = -(0.18 + appState.vpd * 0.2);
+        if (effIrr) dSoil += 2.4 * Math.min(3, nIrr);
+        appState.soilMoisture = Math.max(12, Math.min(96, appState.soilMoisture + dSoil * dtPhys));
+
+        if (appState.alarmActive && appState.power220V && appState.airTemp >= 13 && appState.airTemp <= 32) {
+            appState.alarmActive = false;
+            document.getElementById('scene-alarm-toast').classList.add('hidden');
+            document.getElementById('phone-alarm-banner').classList.add('hidden');
+        }
+
+        appState.heartbeatTimer += dt;
+        if (appState.heartbeatTimer >= 5.2) {
+            appState.heartbeatTimer = 0;
+            spawnLoraPacket(false);
+        }
+
+        histAccum += dt;
+        if (histAccum >= 0.55) {
+            histAccum = 0;
+            appState.history.push({ t: appState.airTemp, h: appState.airHum });
+            if (appState.history.length > appState.maxHistory) appState.history.shift();
+            drawPhoneChart();
+        }
+    }
+
+    // =========================================================================
+    // 8. 3D VISUALS UPDATE
+    // =========================================================================
+
+    function update3DSceneVisuals(dt, elapsed) {
+        const hour = appState.simMinutes / 60;
+        const sunElev = Math.sin(Math.max(0, Math.min(1, (hour - 6) / 14)) * Math.PI);
+        const angle = (hour / 24) * Math.PI * 2 - Math.PI / 2;
+        sunLight.position.set(Math.cos(angle) * 16, Math.max(2.5, sunElev * 18), Math.sin(angle) * 10);
+        sunLight.intensity = 0.28 + sunElev * 1.1;
+        hemiLight.intensity = 0.35 + sunElev * 0.5;
+
+        const sky = new THREE.Color(0x060b16).lerp(new THREE.Color(0x13263d), sunElev);
+        scene.background.copy(sky);
+        scene.fog.color.copy(sky);
+        if (houseWinMat) houseWinMat.emissiveIntensity = 0.25 + (1 - sunElev) * 1.0;
+
+        const effHeat  = appState.relays.heater && appState.power220V;
+        const effVent  = appState.relays.vent && appState.power220V;
+        const effLight = appState.relays.light && appState.power220V;
+        const effIrr   = appState.relays.irrigation && (appState.power220V || appState.battery > 1);
+
+        appState.devices.forEach(dev => {
+            if (dev.type === 'heater' && dev.meta.coilMat) {
+                dev.meta.coilMat.emissiveIntensity = effHeat ? (1.2 + Math.sin(elapsed * 8) * 0.25) : 0;
+                dev.meta.light.intensity = effHeat ? 1.8 : 0;
+            } else if (dev.type === 'valve' && dev.meta.solMat) {
+                dev.meta.solMat.emissiveIntensity = effIrr ? 1.0 : 0;
+            } else if (dev.type === 'lamp' && dev.meta.stripMat) {
+                dev.meta.stripMat.emissiveIntensity = effLight ? 2.0 : 0;
+                dev.meta.light.intensity = effLight ? 2.2 : 0;
+            } else if (dev.type === 'fan' && dev.meta.blades && effVent) {
+                dev.meta.blades.rotation.z -= dt * 12;
+            }
+        });
+
+        if (roofHatchPivot) {
+            roofHatchPivot.rotation.z += ((effVent ? -0.58 : 0) - roofHatchPivot.rotation.z) * Math.min(1, dt * 4);
+        }
+
+        const mNorm = Math.max(0, Math.min(1, (appState.soilMoisture - 20) / 70));
+        const soilCol = new THREE.Color(0x6b4a32).lerp(new THREE.Color(0x21140b), mNorm);
+        soilMaterials.forEach(m => m.color.copy(soilCol));
+
+        waterParticles.visible = effIrr;
+        if (effIrr) {
+            const p = waterParticles.geometry.attributes.position.array;
+            for (let i = 0; i < p.length; i += 3) {
+                p[i + 1] -= dt * 1.45;
+                if (p[i + 1] < 0.52) p[i + 1] = 1.15;
+            }
+            waterParticles.geometry.attributes.position.needsUpdate = true;
+        }
+
+        heatParticles.visible = effHeat;
+        if (effHeat) {
+            const p = heatParticles.geometry.attributes.position.array;
+            for (let i = 0; i < p.length; i += 3) {
+                p[i + 1] += dt * 0.9;
+                if (p[i + 1] > 2.2) p[i + 1] = 0.55;
+            }
+            heatParticles.geometry.attributes.position.needsUpdate = true;
+        }
+
+        if (loraArcMat) {
+            loraArcMat.color.setHex(appState.alarmActive ? 0xf43f5e : 0x10b981);
+        }
+
+        if (loraBaseLedMat && loraAlarmRing) {
+            if (appState.alarmActive) {
+                loraBaseLedMat.color.setHex(0xf43f5e);
+                loraBaseLedMat.emissive.setHex(0xf43f5e);
+                loraBaseLedMat.emissiveIntensity = Math.sin(elapsed * 12) > 0 ? 2.5 : 0.3;
+                const sc = 1 + ((elapsed * 1.8) % 2.5);
+                loraAlarmRing.scale.set(sc, sc, 1);
+                loraAlarmRing.material.opacity = Math.max(0, 0.9 - (sc - 1) * 0.36);
+            } else {
+                loraBaseLedMat.color.setHex(0x10b981);
+                loraBaseLedMat.emissive.setHex(0x10b981);
+                loraBaseLedMat.emissiveIntensity = 1.0 + Math.sin(elapsed * 3) * 0.35;
+                loraAlarmRing.material.opacity = 0;
+            }
+        }
+
+        if (linksGroup.visible) {
+            linkPulses.forEach(lp => {
+                const active = lp.isSensor || (lp.relayKey && appState.relays[lp.relayKey] && (lp.relayKey === 'irrigation' || appState.power220V));
+                lp.mesh.visible = active;
+                if (active) {
+                    lp.t = (lp.t + dt * (lp.isSensor ? 0.38 : 0.65)) % 1;
+                    lp.mesh.position.copy(lp.curve.getPointAt(lp.t));
+                }
+            });
+            wifiRings.forEach(r => {
+                const ph = (elapsed * 0.5 + r.userData.phase) % 1;
+                const sc = 0.5 + ph * 3.8;
+                r.scale.set(sc, sc, 1);
+                r.material.opacity = (1 - ph) * 0.55;
+            });
+            for (let i = loraPackets.length - 1; i >= 0; i--) {
+                const pkt = loraPackets[i];
+                pkt.t += dt * pkt.speed;
+                if (pkt.t >= 1) {
+                    linksGroup.remove(pkt.mesh);
+                    loraPackets.splice(i, 1);
+                } else {
+                    pkt.mesh.position.copy(loraCurve.getPointAt(pkt.t));
+                }
+            }
+        }
+
+        // Smooth Symmetric Exploded View Lerp + Camera Distance Auto-Zoom
+        const targetFactor = appState.protoExploded ? 1 : 0;
+        protoExplodeParts.forEach(part => {
+            const goal = part.userData.basePos.clone().addScaledVector(part.userData.explodeOffset, targetFactor);
+            part.position.lerp(goal, Math.min(1, dt * 7.5));
+        });
+
+        if (protoFanBlades) protoFanBlades.rotation.z -= dt * 5.2;
+        if (protoHeaterGlowMat) protoHeaterGlowMat.emissiveIntensity = 0.95 + Math.sin(elapsed * 5.0) * 0.3;
+
+        if (protoCamera && protoControls) {
+            const curVec = protoCamera.position.clone().sub(protoControls.target);
+            const curDist = curVec.length();
+            if (Math.abs(curDist - protoTargetCamDist) > 0.02 && curDist > 0.1) {
+                const nextDist = THREE.MathUtils.lerp(curDist, protoTargetCamDist, Math.min(1, dt * 6));
+                protoCamera.position.copy(protoControls.target).add(curVec.normalize().multiplyScalar(nextDist));
+            }
+        }
+    }
+
+    // =========================================================================
+    // 9. POINTER INTERACTION (SELECT, PLACE, DELETE IN 3D)
+    // =========================================================================
+
+    let downPos = { x: 0, y: 0 };
+
+    function setPointerCoords(e) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    }
+
+    function onMainPointerMove(e) {
+        setPointerCoords(e);
+        raycaster.setFromCamera(pointer, camera);
+
+        if (appState.placeType) {
+            const hits = raycaster.intersectObject(placementPlane);
+            if (hits.length) {
+                ghostMesh.visible = true;
+                ghostMesh.position.set(hits[0].point.x, 0.55, hits[0].point.z);
+            } else {
+                ghostMesh.visible = false;
+            }
+            document.getElementById('hover-tooltip').classList.add('hidden');
+            return;
+        }
+        ghostMesh.visible = false;
+
+        if (e.pointerType !== 'mouse') return;
+        const hits = raycaster.intersectObjects(devicesGroup.children, true);
+        const tt = document.getElementById('hover-tooltip');
+        if (hits.length && hits[0].object.userData.deviceType) {
+            const spec = BOM_SPECS[hits[0].object.userData.deviceType];
+            document.getElementById('tooltip-title').textContent = `${spec.icon} ${spec.short}`;
+            document.getElementById('tooltip-sub').textContent = appState.deleteMode ? 'Клик — удалить прибор' : 'Клик — 3D модель и состав';
+            tt.style.left = (e.clientX + 14) + 'px';
+            tt.style.top = (e.clientY + 14) + 'px';
+            tt.classList.remove('hidden');
+            renderer.domElement.style.cursor = 'pointer';
+        } else {
+            tt.classList.add('hidden');
+            renderer.domElement.style.cursor = 'default';
+        }
+    }
+
+    function onMainPointerDown(e) {
+        downPos.x = e.clientX;
+        downPos.y = e.clientY;
+    }
+
+    function onMainPointerUp(e) {
+        if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 8) return;
+        setPointerCoords(e);
+        raycaster.setFromCamera(pointer, camera);
+
+        if (appState.placeType) {
+            const hits = raycaster.intersectObject(placementPlane);
+            if (hits.length) {
+                const pt = hits[0].point;
+                const y = appState.placeType === 'lamp' ? 0.0 : 0.16;
+                const z = appState.placeType === 'fan' ? -4.32 : pt.z;
+                addDevice(appState.placeType, pt.x, y, z, false);
+                rebuild3DLinks();
+                updateDeviceCounters();
+                addEdgeLog(`Добавлено: ${BOM_SPECS[appState.placeType].short}`);
+            }
+            return;
+        }
+
+        const hits = raycaster.intersectObjects(devicesGroup.children, true);
+        if (hits.length && hits[0].object.userData.deviceId) {
+            const { deviceId, deviceType } = hits[0].object.userData;
+            if (appState.deleteMode) {
+                removeDeviceById(deviceId);
+                addEdgeLog(`Удалено: ${BOM_SPECS[deviceType].short}`, 'warn');
+            } else {
+                selectPrototype(deviceType);
+                switchTab('device');
+            }
+        }
+    }
+
+    // =========================================================================
+    // 10. UI RENDERING & EVENT BINDINGS
+    // =========================================================================
+
+    function switchTab(tabName) {
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById('tab-' + tabName).classList.remove('hidden');
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            const act = btn.dataset.tab === tabName;
+            btn.className = act
+                ? 'tab-btn min-h-[44px] px-1 py-1.5 rounded-xl text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 flex flex-col items-center justify-center gap-0.5 transition'
+                : 'tab-btn min-h-[44px] px-1 py-1.5 rounded-xl text-[11px] font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent flex flex-col items-center justify-center gap-0.5 transition';
+        });
+        if (tabName === 'device') {
+            requestAnimationFrame(() => resizeProtoCanvas());
+        }
+    }
+
+    function updateDeviceCounters() {
+        const airC = appState.devices.filter(d => d.type === 'sht40').length;
+        const soilC = appState.devices.filter(d => d.type === 'soil').length;
+        document.getElementById('cnt-air').textContent = '×' + airC;
+        document.getElementById('cnt-soil').textContent = '×' + soilC;
+    }
+
+    function renderPhoneToggles() {
+        const defs = [
+            { key: 'heater',     icon: '🔥', title: 'Обогрев (конвекторы)', sub: '220В • Реле 1' },
+            { key: 'irrigation', icon: '💧', title: 'Капельный полив',      sub: '12В ИБП • Реле 2' },
+            { key: 'vent',       icon: '🌀', title: 'Вентиляция и форточка', sub: '220В • Реле 3' },
+            { key: 'light',      icon: '💡', title: 'Фитолампы досветки',   sub: '220В • Реле 4' }
+        ];
+        const wrap = document.getElementById('phone-toggles');
+        wrap.innerHTML = '';
+        defs.forEach(d => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'w-full min-h-[54px] bg-[#0b1120] hover:bg-slate-900 active:bg-slate-800 border border-slate-800 rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-left transition';
+            btn.innerHTML = `
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="text-lg shrink-0">${d.icon}</span>
+                    <div class="min-w-0">
+                        <div class="text-xs font-semibold text-white truncate">${d.title}</div>
+                        <div id="tgl-sub-${d.key}" class="text-[10.5px] text-slate-400">${d.sub}</div>
+                    </div>
+                </div>
+                <div id="tgl-track-${d.key}" class="toggle-track"><div class="toggle-thumb"></div></div>
+            `;
+            btn.addEventListener('click', () => {
+                setAutoMode(false);
+                appState.relays[d.key] = !appState.relays[d.key];
+                updateLiveUI();
+            });
+            wrap.appendChild(btn);
+        });
+    }
+
+    function setAutoMode(isAuto) {
+        appState.autoMode = isAuto;
+        const bA = document.getElementById('btn-mode-auto');
+        const bM = document.getElementById('btn-mode-manual');
+        bA.className = isAuto
+            ? 'min-h-[40px] rounded-lg text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition'
+            : 'min-h-[40px] rounded-lg text-xs font-medium text-slate-400 hover:text-white border border-transparent transition';
+        bM.className = !isAuto
+            ? 'min-h-[40px] rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40 transition'
+            : 'min-h-[40px] rounded-lg text-xs font-medium text-slate-400 hover:text-white border border-transparent transition';
+    }
+
+    function drawPhoneChart() {
+        const canvas = document.getElementById('phone-chart');
+        if (!canvas || appState.history.length < 2) return;
+        const w = canvas.width = canvas.clientWidth || 280;
+        const h = canvas.height = canvas.clientHeight || 96;
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, w, h);
+
+        ctx.strokeStyle = 'rgba(148,163,184,0.12)';
+        ctx.lineWidth = 1;
+        for (let i = 1; i < 4; i++) {
+            const y = (h / 4) * i;
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+        }
+
+        const plot = (key, minV, maxV, color) => {
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            appState.history.forEach((pt, idx) => {
+                const x = (idx / (appState.maxHistory - 1)) * w;
+                const norm = Math.max(0, Math.min(1, (pt[key] - minV) / (maxV - minV)));
+                const y = h - 6 - norm * (h - 12);
+                if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            });
+            ctx.stroke();
+        };
+        plot('h', 20, 100, '#38bdf8');
+        plot('t', 0, 42, '#fbbf24');
+    }
+
+    function updateLiveUI() {
+        const clk = formatClock();
+        const hour = appState.simMinutes / 60;
+        document.getElementById('hdr-clock').textContent = clk;
+        document.getElementById('phone-time').textContent = clk;
+        document.getElementById('hdr-time-icon').textContent = (hour >= 6 && hour < 20) ? '☀️' : '🌙';
+        document.getElementById('hdr-outdoor').textContent = (appState.outdoorTemp >= 0 ? '+' : '') + appState.outdoorTemp.toFixed(1) + '°C';
+
+        const battStr = Math.round(appState.battery) + '%';
+        document.getElementById('hdr-battery').textContent = battStr;
+        document.getElementById('phone-ups-mini').textContent = battStr;
+
+        const pBadge = document.getElementById('hdr-power-badge');
+        const pDot   = document.getElementById('hdr-power-dot');
+        const pText  = document.getElementById('hdr-power-text');
+        const phUps  = document.getElementById('ph-ups');
+
+        if (appState.power220V) {
+            pBadge.className = 'flex items-center gap-1 bg-emerald-950/60 border border-emerald-500/40 rounded-lg px-2 py-1 text-[11px] sm:text-xs whitespace-nowrap shrink-0';
+            pDot.className = 'w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-400 shrink-0';
+            pText.className = 'font-medium text-emerald-300';
+            pText.textContent = '220В';
+            phUps.textContent = '220В • ' + battStr;
+            phUps.className = 'text-base font-mono font-bold text-emerald-300 mt-0.5';
+        } else {
+            pBadge.className = 'flex items-center gap-1 bg-rose-950/75 border border-rose-500/60 rounded-lg px-2 py-1 text-[11px] sm:text-xs whitespace-nowrap shrink-0';
+            pDot.className = 'w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-rose-500 shrink-0';
+            pText.className = 'font-medium text-rose-300';
+            pText.textContent = 'ИБП';
+            phUps.textContent = 'ИБП • ' + battStr;
+            phUps.className = 'text-base font-mono font-bold text-rose-400 mt-0.5';
+        }
+
+        document.getElementById('ph-air-temp').textContent = appState.airTemp.toFixed(1) + '°C';
+        document.getElementById('ph-air-hum').textContent  = appState.airHum.toFixed(1) + '%';
+        document.getElementById('ph-vpd').textContent      = appState.vpd.toFixed(2) + ' кПа';
+        document.getElementById('ph-dew').textContent      = appState.dewPoint.toFixed(1) + '°C';
+        document.getElementById('ph-soil').textContent     = appState.soilMoisture.toFixed(1) + '%';
+
+        const vpdTag = document.getElementById('ph-vpd-tag');
+        if (appState.vpd < 0.5) {
+            vpdTag.textContent = 'Сыро';
+            vpdTag.className = 'text-[9.5px] px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 font-medium';
+        } else if (appState.vpd > 1.45) {
+            vpdTag.textContent = 'Сухо';
+            vpdTag.className = 'text-[9.5px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-medium';
+        } else {
+            vpdTag.textContent = 'Норма';
+            vpdTag.className = 'text-[9.5px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-medium';
+        }
+
+        ['heater', 'irrigation', 'vent', 'light'].forEach(k => {
+            const tr = document.getElementById('tgl-track-' + k);
+            const sb = document.getElementById('tgl-sub-' + k);
+            if (!tr || !sb) return;
+            const on = appState.relays[k];
+            const noPower = (!appState.power220V && k !== 'irrigation');
+            tr.classList.toggle('on', on && !noPower);
+            if (noPower && on) {
+                sb.textContent = 'Нет 220В (ждёт сеть)';
+                sb.className = 'text-[10.5px] text-rose-400';
+            } else if (on) {
+                sb.textContent = 'Активно';
+                sb.className = 'text-[10.5px] text-emerald-400 font-medium';
+            } else {
+                sb.textContent = (k === 'irrigation' ? '12В ИБП' : '220В') + ' • Выкл';
+                sb.className = 'text-[10.5px] text-slate-400';
+            }
+        });
+    }
+
+    function renderZonesCropList() {
+        const zones = getActiveZonesConfig();
+        document.getElementById('zone-count-lbl').textContent = `${zones.length} зон`;
+        const wrap = document.getElementById('zones-crop-list');
+        wrap.innerHTML = '';
+        zones.forEach(z => {
+            const cur = appState.zoneCrops[z.key] || 'tomato';
+            const row = document.createElement('div');
+            row.className = 'flex items-center justify-between gap-2 bg-slate-900/90 border border-slate-800 rounded-xl px-2.5 py-2';
+            const opts = Object.entries(CROPS).map(([k, v]) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${v.name}</option>`).join('');
+            row.innerHTML = `
+                <span class="text-xs font-medium text-slate-200 truncate">${z.label}</span>
+                <select class="min-h-[34px] bg-[#0b1120] border border-slate-700 rounded-lg px-2 py-1 text-xs text-emerald-300 focus:outline-none focus:border-emerald-500">${opts}</select>
+            `;
+            row.querySelector('select').addEventListener('change', (e) => {
+                appState.zoneCrops[z.key] = e.target.value;
+                rebuildBedsAndCrops();
+            });
+            wrap.appendChild(row);
+        });
+    }
+
+    function renderBomUI() {
+        const cur = appState.selectedDeviceType;
+        const spec = BOM_SPECS[cur] || BOM_SPECS.controller;
+        document.getElementById('proto-title-badge').textContent = `${spec.icon} ${spec.short}`;
+
+        const pills = document.getElementById('bom-pills');
+        pills.innerHTML = '';
+        Object.values(BOM_SPECS).forEach(s => {
+            const b = document.createElement('button');
+            const act = s.id === cur;
+            b.className = act
+                ? 'min-h-[38px] px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/50 text-left truncate transition'
+                : 'min-h-[38px] px-2.5 py-1.5 rounded-xl text-[11px] font-medium bg-slate-900 text-slate-400 border border-slate-800 hover:text-white text-left truncate transition';
+            b.textContent = `${s.icon} ${s.short}`;
+            b.addEventListener('click', () => selectPrototype(s.id));
+            pills.appendChild(b);
+        });
+
+        const rowsHtml = spec.rows.map(r => `
+            <tr class="border-t border-slate-800/80">
+                <td class="py-1.5 pr-2 text-slate-200 font-medium">${r.part}</td>
+                <td class="py-1.5 pr-2 text-slate-400">${r.spec}</td>
+                <td class="py-1.5 text-right font-mono text-emerald-300 whitespace-nowrap">${r.cost}</td>
+            </tr>
+        `).join('');
+
+        document.getElementById('bom-card').innerHTML = `
+            <div>
+                <h3 class="text-sm font-bold text-white leading-snug">${spec.icon} ${spec.title}</h3>
+                <p class="text-xs text-slate-400 mt-1 leading-relaxed">${spec.desc}</p>
+            </div>
+            <div class="grid grid-cols-1 gap-1.5 text-[11px] bg-slate-900/90 border border-slate-800 rounded-xl p-2.5">
+                <div><span class="text-slate-500">Связь:</span> <span class="text-cyan-300">${spec.interfaces}</span></div>
+                <div><span class="text-slate-500">Питание:</span> <span class="text-amber-300">${spec.power}</span></div>
+            </div>
+            <div>
+                <div class="text-[10.5px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Состав (BOM) • Ориентир серии</div>
+                <table class="w-full text-[11px] text-left">
+                    <thead>
+                        <tr class="text-[10px] text-slate-500 uppercase">
+                            <th class="pb-1">Компонент</th>
+                            <th class="pb-1">Назначение</th>
+                            <th class="pb-1 text-right">Цена</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rowsHtml}</tbody>
+                </table>
+            </div>
+        `;
+    }
+
+    function setPlacementMode(placeType, deleteMode) {
+        appState.placeType = placeType;
+        appState.deleteMode = deleteMode;
+
+        const banner = document.getElementById('placement-banner');
+        if (placeType) {
+            const sp = BOM_SPECS[placeType];
+            document.getElementById('placement-banner-icon').textContent = sp.icon;
+            document.getElementById('placement-banner-title').textContent = `Установка: ${sp.short}`;
+            document.getElementById('placement-banner-sub').textContent = 'Нажмите внутри 3D-теплицы';
+            banner.classList.remove('hidden');
+        } else if (deleteMode) {
+            document.getElementById('placement-banner-icon').textContent = '🗑️';
+            document.getElementById('placement-banner-title').textContent = 'Режим удаления';
+            document.getElementById('placement-banner-sub').textContent = 'Тапните по прибору в 3D';
+            banner.classList.remove('hidden');
+        } else {
+            banner.classList.add('hidden');
+            ghostMesh.visible = false;
+        }
+
+        document.querySelectorAll('.place-btn').forEach(b => {
+            const act = b.dataset.place === placeType;
+            b.className = act
+                ? 'place-btn min-h-[42px] px-2.5 rounded-xl text-xs font-semibold bg-emerald-500/20 border border-emerald-500 text-emerald-300 text-left transition flex items-center gap-2' + (b.dataset.place === 'fan' ? ' col-span-2' : '')
+                : 'place-btn min-h-[42px] px-2.5 rounded-xl text-xs font-medium bg-slate-900 border border-slate-800 text-slate-200 text-left transition flex items-center gap-2' + (b.dataset.place === 'fan' ? ' col-span-2' : '');
+        });
+
+        const delBtn = document.getElementById('btn-delete-mode');
+        delBtn.className = deleteMode
+            ? 'min-h-[40px] px-2.5 rounded-xl text-xs font-semibold bg-rose-600 text-white border border-rose-400 transition'
+            : 'min-h-[40px] px-2.5 rounded-xl text-xs font-medium bg-rose-500/10 active:bg-rose-500/25 text-rose-300 border border-rose-500/35 transition';
+    }
+
+    function bindEvents() {
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        function toggleSpeed() {
+            appState.simSpeed = appState.simSpeed === 1 ? 5 : 1;
+            document.getElementById('btn-speed-desktop').textContent = appState.simSpeed + 'x';
+            document.getElementById('btn-speed-mobile').textContent = appState.simSpeed + 'x';
+        }
+        document.getElementById('btn-speed-desktop').addEventListener('click', toggleSpeed);
+        document.getElementById('btn-speed-mobile').addEventListener('click', toggleSpeed);
+
+        function toggleLinks() {
+            appState.showLinks = !appState.showLinks;
+            linksGroup.visible = appState.showLinks;
+            const dBtn = document.getElementById('btn-links-desktop');
+            const mBtn = document.getElementById('btn-links-mobile');
+            dBtn.className = appState.showLinks
+                ? 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 transition whitespace-nowrap shrink-0'
+                : 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-400 border border-slate-700 hover:text-white transition whitespace-nowrap shrink-0';
+            mBtn.className = appState.showLinks
+                ? 'h-8 px-2.5 rounded-full glass text-[11px] font-semibold text-emerald-300 border-emerald-500/45 flex items-center gap-1 shadow-lg whitespace-nowrap active:scale-95 transition'
+                : 'h-8 px-2.5 rounded-full glass text-[11px] font-medium text-slate-400 border-slate-700 flex items-center gap-1 shadow-lg whitespace-nowrap active:scale-95 transition';
+        }
+        document.getElementById('btn-links-desktop').addEventListener('click', toggleLinks);
+        document.getElementById('btn-links-mobile').addEventListener('click', toggleLinks);
+
+        // Mobile Popovers ("Тесты ▾" and "?")
+        const testsPop = document.getElementById('mobile-tests-popover');
+        const btnTests = document.getElementById('btn-mobile-tests');
+        const legendEl = document.getElementById('links-legend');
+        const btnLegend = document.getElementById('btn-mobile-legend');
+
+        btnTests.addEventListener('click', (e) => {
+            e.stopPropagation();
+            legendEl.classList.remove('mobile-open');
+            testsPop.classList.toggle('hidden');
+        });
+        btnLegend.addEventListener('click', (e) => {
+            e.stopPropagation();
+            testsPop.classList.add('hidden');
+            legendEl.classList.toggle('mobile-open');
+        });
+        document.addEventListener('click', (e) => {
+            if (!testsPop.contains(e.target) && e.target !== btnTests) testsPop.classList.add('hidden');
+            if (!legendEl.contains(e.target) && e.target !== btnLegend) legendEl.classList.remove('mobile-open');
+        });
+
+        // Mobile Expand 3D Toggle ("Развернуть 3D" <-> "50/50") with instant synchronous resize
+        const vpWrap = document.getElementById('viewport-wrap');
+        const expIcon = document.getElementById('expand-3d-icon');
+        const expLbl = document.getElementById('expand-3d-label');
+        document.getElementById('btn-expand-3d').addEventListener('click', () => {
+            const expanded = vpWrap.classList.toggle('expanded-3d');
+            expIcon.textContent = expanded ? '⤡' : '⤢';
+            expLbl.textContent = expanded ? '50/50' : 'Развернуть 3D';
+            resizeMainCanvas();
+            requestAnimationFrame(() => resizeMainCanvas());
+        });
+
+        // Stress tests
+        document.querySelectorAll('.stress-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const mode = btn.dataset.stress;
+                if (mode === 'freeze') {
+                    appState.stressMode = 'freeze';
+                    appState.airTemp = Math.min(appState.airTemp, 10.8);
+                    addEdgeLog('Стресс-тест: Заморозок -10°C', 'warn');
+                } else if (mode === 'heat') {
+                    appState.stressMode = 'heat';
+                    appState.airTemp = Math.max(appState.airTemp, 33.4);
+                    addEdgeLog('Стресс-тест: Жара +38°C', 'warn');
+                } else if (mode === 'powercut') {
+                    appState.power220V = !appState.power220V;
+                    if (!appState.power220V) triggerAlarm('ОБРЫВ 220В! Переход на встроенный ИБП');
+                    else addEdgeLog('Питание 220В восстановлено');
+                } else if (mode === 'normal') {
+                    appState.stressMode = 'normal';
+                    appState.power220V = true;
+                    appState.battery = 100;
+                    appState.airTemp = 23.4;
+                    appState.airHum = 64.0;
+                    appState.alarmActive = false;
+                    document.getElementById('scene-alarm-toast').classList.add('hidden');
+                    document.getElementById('phone-alarm-banner').classList.add('hidden');
+                    setAutoMode(true);
+                    addEdgeLog('Сброс к штатным условиям');
+                }
+                testsPop.classList.add('hidden');
+            });
+        });
+
+        document.getElementById('btn-mode-auto').addEventListener('click', () => setAutoMode(true));
+        document.getElementById('btn-mode-manual').addEventListener('click', () => setAutoMode(false));
+
+        // Bed Layouts
+        const bGrid4 = document.getElementById('layout-grid4');
+        const bPar2 = document.getElementById('layout-par2');
+        const divUi = document.getElementById('parallel-dividers-ui');
+
+        function setLayout(mode) {
+            appState.bedLayout = mode;
+            bGrid4.className = mode === 'grid4'
+                ? 'min-h-[42px] px-2.5 rounded-xl text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/50 transition'
+                : 'min-h-[42px] px-2.5 rounded-xl text-xs font-medium bg-slate-900 text-slate-400 border border-slate-800 hover:text-white transition';
+            bPar2.className = mode === 'parallel2'
+                ? 'min-h-[42px] px-2.5 rounded-xl text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/50 transition'
+                : 'min-h-[42px] px-2.5 rounded-xl text-xs font-medium bg-slate-900 text-slate-400 border border-slate-800 hover:text-white transition';
+            divUi.classList.toggle('hidden', mode !== 'parallel2');
+            rebuildBedsAndCrops();
+            renderZonesCropList();
+        }
+        bGrid4.addEventListener('click', () => setLayout('grid4'));
+        bPar2.addEventListener('click', () => setLayout('parallel2'));
+
+        document.querySelectorAll('.div-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const side = btn.dataset.side;
+                const val = Number(btn.dataset.div);
+                if (side === 'left') appState.leftDivs = val; else appState.rightDivs = val;
+                document.querySelectorAll(`.div-btn[data-side="${side}"]`).forEach(b => {
+                    const act = Number(b.dataset.div) === val;
+                    b.className = act
+                        ? 'div-btn min-w-[38px] min-h-[36px] rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs font-semibold'
+                        : 'div-btn min-w-[38px] min-h-[36px] rounded-lg bg-slate-800 text-slate-300 text-xs font-medium';
+                });
+                rebuildBedsAndCrops();
+                renderZonesCropList();
+            });
+        });
+
+        // 3D Placement
+        document.querySelectorAll('.place-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const t = btn.dataset.place;
+                setPlacementMode(appState.placeType === t ? null : t, false);
+            });
+        });
+        document.getElementById('btn-delete-mode').addEventListener('click', () => setPlacementMode(null, !appState.deleteMode));
+        document.getElementById('btn-cancel-placement').addEventListener('click', () => setPlacementMode(null, false));
+        document.getElementById('btn-reset-devices').addEventListener('click', () => {
+            setPlacementMode(null, false);
+            resetDefaultDevices();
+            addEdgeLog('Расстановка оборудования сброшена');
+        });
+
+        // Prototype Viewer Explode & Reset View
+        const btnExp = document.getElementById('btn-proto-explode');
+        btnExp.addEventListener('click', () => {
+            appState.protoExploded = !appState.protoExploded;
+            btnExp.textContent = appState.protoExploded ? '🧲 Собрать корпус' : '💥 Разобрать корпус';
+            resetProtoCameraView(false);
+        });
+        document.getElementById('btn-proto-reset').addEventListener('click', () => resetProtoCameraView(true));
+
+        // Edge Code Presets & Upload
+        const editor = document.getElementById('edge-editor');
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const k = btn.dataset.preset;
+                editor.value = EDGE_PRESETS[k];
+                compileEdgeCode(editor.value);
+                document.querySelectorAll('.preset-btn').forEach(b => {
+                    const act = b.dataset.preset === k;
+                    b.className = act
+                        ? 'preset-btn min-h-[36px] px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/45 transition'
+                        : 'preset-btn min-h-[36px] px-2.5 py-1 rounded-xl text-[11px] font-medium bg-slate-900 text-slate-300 border border-slate-800 hover:text-white transition';
+                });
+            });
+        });
+        document.getElementById('btn-upload-code').addEventListener('click', () => compileEdgeCode(editor.value));
+        document.getElementById('btn-clear-log').addEventListener('click', () => {
+            document.getElementById('edge-log').innerHTML = '';
+        });
+    }
+
+    // =========================================================================
+    // 11. ANIMATION LOOP & BOOTSTRAP
+    // =========================================================================
+
+    const clock = new THREE.Clock();
+
+    function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.1);
+        const elapsed = clock.getElapsedTime();
+
+        stepSimulation(dt);
+        update3DSceneVisuals(dt, elapsed);
+        updateLiveUI();
+
+        controls.update();
+        renderer.render(scene, camera);
+
+        const devTab = document.getElementById('tab-device');
+        if (devTab && !devTab.classList.contains('hidden')) {
+            protoControls.update();
+            protoRenderer.render(protoScene, protoCamera);
+        }
+    }
+
+    window.onload = function() {
+        renderPhoneToggles();
+        renderZonesCropList();
+        renderBomUI();
+        bindEvents();
+
+        const editor = document.getElementById('edge-editor');
+        editor.value = EDGE_PRESETS.standard;
+        compileEdgeCode(editor.value);
+
+        initMainScene();
+        initProtoViewer();
+        updateLiveUI();
+
+        addEdgeLog('AgroNode IP65 запущен (Offline-first • LoRa 868 МГц)');
+        animate();
+    };
+})();
+</script>
+</body>
+</html>

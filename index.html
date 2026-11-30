@@ -383,6 +383,9 @@
             <button id="btn-links-desktop" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 transition whitespace-nowrap shrink-0">
                 ⚡ Связи
             </button>
+            <button id="btn-utilities-desktop" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-500/40 hover:bg-sky-500/30 transition whitespace-nowrap shrink-0">
+                🚰 Сети
+            </button>
             <div class="h-4 w-px bg-slate-800 mx-0.5"></div>
             <button data-stress="freeze" class="stress-btn px-2 py-1.5 rounded-lg text-[11px] font-medium bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 transition whitespace-nowrap shrink-0">
                 ❄️ Заморозок -10°C
@@ -443,6 +446,9 @@
                 <button id="btn-links-mobile" class="h-8 px-2.5 rounded-full glass text-[11px] font-semibold text-emerald-300 border-emerald-500/45 flex items-center gap-1 shadow-lg whitespace-nowrap active:scale-95 transition">
                     <span>⚡</span><span>Связи</span>
                 </button>
+                <button id="btn-utilities-mobile" class="h-8 px-2.5 rounded-full glass text-[11px] font-semibold text-sky-300 border-sky-500/45 flex items-center gap-1 shadow-lg whitespace-nowrap active:scale-95 transition">
+                    <span>🚰</span><span>Сети</span>
+                </button>
                 <button id="btn-mobile-legend" class="w-8 h-8 rounded-full glass flex items-center justify-center text-xs font-bold text-slate-200 active:bg-slate-700 shadow-lg shrink-0" title="Легенда связей">
                     ?
                 </button>
@@ -469,12 +475,15 @@
                 <button id="btn-cancel-placement" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-white font-semibold shrink-0">Готово</button>
             </div>
 
-            <!-- 3D Links Legend (Desktop bottom-left, Mobile toggled popover) -->
+            <!-- 3D Links & Utilities Legend -->
             <div id="links-legend" class="absolute bottom-3 left-3 z-30 glass rounded-xl px-3 py-2 text-[11px] space-y-1 shadow-xl">
                 <div class="flex items-center gap-2"><span class="w-2.5 h-1 rounded-full bg-amber-400"></span><span class="text-slate-200">220В Силовые</span></div>
                 <div class="flex items-center gap-2"><span class="w-2.5 h-1 rounded-full bg-cyan-400"></span><span class="text-slate-200">I2C / RS-485</span></div>
                 <div class="flex items-center gap-2"><span class="w-2.5 h-1 rounded-full bg-emerald-400"></span><span class="text-slate-200">LoRa 868 МГц</span></div>
                 <div class="flex items-center gap-2"><span class="w-2.5 h-1 rounded-full bg-violet-400"></span><span class="text-slate-200">Wi-Fi AP</span></div>
+                <div class="border-t border-slate-700/70 my-1"></div>
+                <div class="flex items-center gap-2"><span class="w-2.5 h-1 rounded-full bg-blue-500"></span><span class="text-slate-200">Трубы полива (ПНД)</span></div>
+                <div class="flex items-center gap-2"><span class="w-2.5 h-1 rounded-full bg-orange-500"></span><span class="text-slate-200">Гофра 220В (кабель)</span></div>
             </div>
 
             <!-- Mobile Viewport Expand Pill (Bottom-Right of 3D Canvas) -->
@@ -665,7 +674,7 @@
                     <div class="bg-[#0b1120] border border-slate-800 rounded-2xl p-3 space-y-2.5">
                         <div class="flex items-center justify-between">
                             <span class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Расстановка в 3D</span>
-                            <span class="text-[10.5px] text-slate-400">Выберите и тапните в 3D</span>
+                            <span class="text-[10.5px] text-slate-400">ЛКМ — ставить • ПКМ — перенос</span>
                         </div>
                         <div class="grid grid-cols-2 gap-2" id="place-palette">
                             <button data-place="sht40" class="place-btn min-h-[42px] px-2.5 rounded-xl text-xs font-medium bg-slate-900 border border-slate-800 text-slate-200 text-left transition flex items-center gap-2">
@@ -680,8 +689,11 @@
                             <button data-place="lamp" class="place-btn min-h-[42px] px-2.5 rounded-xl text-xs font-medium bg-slate-900 border border-slate-800 text-slate-200 text-left transition flex items-center gap-2">
                                 <span>💡</span><span>Фитолампа</span>
                             </button>
-                            <button data-place="fan" class="place-btn min-h-[42px] px-2.5 rounded-xl text-xs font-medium bg-slate-900 border border-slate-800 text-slate-200 text-left transition flex items-center gap-2 col-span-2">
-                                <span>🌀</span><span>Вытяжной вентилятор</span>
+                            <button data-place="fan" class="place-btn min-h-[42px] px-2.5 rounded-xl text-xs font-medium bg-slate-900 border border-slate-800 text-slate-200 text-left transition flex items-center gap-2">
+                                <span>🌀</span><span>Вентилятор</span>
+                            </button>
+                            <button data-place="valve" class="place-btn min-h-[42px] px-2.5 rounded-xl text-xs font-medium bg-slate-900 border border-slate-800 text-slate-200 text-left transition flex items-center gap-2">
+                                <span>💧</span><span>Клапан 12В</span>
                             </button>
                         </div>
 
@@ -1027,6 +1039,7 @@
         relays: { heater: false, irrigation: false, vent: false, light: false },
 
         showLinks: true,
+        showUtilities: true,
         bedLayout: 'grid4',
         leftDivs: 2,
         rightDivs: 2,
@@ -1037,6 +1050,7 @@
         },
 
         placeType: null,
+        movingDeviceId: null,
         deleteMode: false,
         devices: [],
         nextDeviceUid: 1,
@@ -1267,7 +1281,9 @@
 
     let scene, camera, renderer, controls;
     let sunLight, hemiLight, houseWinMat, roofHatchPivot;
-    let bedsGroup, devicesGroup, linksGroup, placementPlane, ghostMesh;
+    let bedsGroup, devicesGroup, linksGroup, utilitiesGroup;
+    let placementPlane, ceilingPlane, wallColliders = [];
+    let ghostGroup = null, ghostMeta = null, ghostState = { valid: false, x: 0, y: 0, z: 0, rotY: 0, mountMode: 'floor' };
     let waterParticles, heatParticles;
     let soilMaterials = [];
     let loraCurve = null, loraArcMat = null, loraPackets = [], wifiRings = [], linkPulses = [];
@@ -1276,6 +1292,16 @@
 
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
+
+    const ghostPreviewMat = new THREE.MeshStandardMaterial({
+        color: 0x10b981,
+        emissive: 0x059669,
+        emissiveIntensity: 0.45,
+        transparent: true,
+        opacity: 0.52,
+        roughness: 0.35,
+        depthWrite: false
+    });
 
     function createTextSprite(text) {
         const canvas = document.createElement('canvas');
@@ -1379,33 +1405,41 @@
         bedsGroup = new THREE.Group(); scene.add(bedsGroup);
         devicesGroup = new THREE.Group(); scene.add(devicesGroup);
         linksGroup = new THREE.Group(); scene.add(linksGroup);
+        utilitiesGroup = new THREE.Group(); scene.add(utilitiesGroup);
 
+        // Пол внутри теплицы для рейкастинга напольных/грядочных приборов
         placementPlane = new THREE.Mesh(
             new THREE.PlaneGeometry(5.2, 8.2),
             new THREE.MeshBasicMaterial({ visible: false })
         );
         placementPlane.rotation.x = -Math.PI / 2;
-        placementPlane.position.y = 0.55;
+        placementPlane.position.y = 0.20;
         scene.add(placementPlane);
 
-        ghostMesh = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.28, 0.28, 0.6, 16),
-            new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.45 })
+        // Потолочная плоскость для рейкастинга подвесных фитоламп
+        ceilingPlane = new THREE.Mesh(
+            new THREE.PlaneGeometry(4.4, 7.6),
+            new THREE.MeshBasicMaterial({ visible: false })
         );
-        ghostMesh.visible = false;
-        scene.add(ghostMesh);
+        ceilingPlane.rotation.x = Math.PI / 2;
+        ceilingPlane.position.y = 2.85;
+        scene.add(ceilingPlane);
+
+        ghostGroup = new THREE.Group();
+        ghostGroup.visible = false;
+        scene.add(ghostGroup);
 
         buildSceneParticles();
         rebuildBedsAndCrops();
         resetDefaultDevices();
 
-        // ResizeObserver for instant, zero-gap canvas resize on mobile & desktop
         const mainRO = new ResizeObserver(() => resizeMainCanvas());
         mainRO.observe(container);
 
         renderer.domElement.addEventListener('pointermove', onMainPointerMove);
         renderer.domElement.addEventListener('pointerdown', onMainPointerDown);
         renderer.domElement.addEventListener('pointerup', onMainPointerUp);
+        renderer.domElement.addEventListener('contextmenu', onMainContextMenu);
     }
 
     function buildGroundAndHouse() {
@@ -1418,7 +1452,6 @@
         ground.receiveShadow = true;
         scene.add(ground);
 
-        // Strict >= 0.04 spacing + polygonOffset on GridHelper to eliminate flicker
         const grid = new THREE.GridHelper(54, 54, 0x1e3a3a, 0x13222b);
         grid.position.y = 0.045;
         if (grid.material) {
@@ -1427,43 +1460,147 @@
         }
         scene.add(grid);
 
-        const extPath = new THREE.Mesh(
-            new THREE.BoxGeometry(6.8, 0.06, 1.25),
-            new THREE.MeshStandardMaterial({ color: 0x263345, roughness: 0.9 })
-        );
-        extPath.position.set(6.0, 0.08, 0.8);
-        extPath.receiveShadow = true;
-        scene.add(extPath);
+        // Садовая дорожка из плит от теплицы к крыльцу дома
+        const slabMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.88 });
+        for (let i = 0; i < 8; i++) {
+            const slab = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.06, 1.15), slabMat);
+            slab.position.set(3.2 + i * 0.82, 0.05, 0.35 - i * 0.14);
+            slab.receiveShadow = true;
+            scene.add(slab);
+        }
 
+        // Накопительная ёмкость для полива (еврокуб/бак снаружи теплицы у северного торца)
+        const tankG = new THREE.Group();
+        tankG.position.set(-2.35, 0, -5.25);
+        const stand = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.65, 1.15), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6, roughness: 0.5 }));
+        stand.position.y = 0.325; stand.castShadow = true;
+        const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.54, 1.25, 20), new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.38, metalness: 0.1 }));
+        barrel.position.y = 1.27; barrel.castShadow = true;
+        const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.20, 0.08, 14), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+        lid.position.y = 1.92;
+        tankG.add(stand, barrel, lid);
+        scene.add(tankG);
+
+        // ================= ПЕРЕСОБРАННЫЙ ДОМ ФЕРМЕРА =================
         const house = new THREE.Group();
-        house.position.set(10.0, 0, -1.0);
+        house.position.set(10.3, 0, -1.0);
 
-        const walls = new THREE.Mesh(
-            new THREE.BoxGeometry(3.6, 2.5, 3.2),
-            new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 })
-        );
-        walls.position.y = 1.25;
-        walls.castShadow = true; walls.receiveShadow = true;
-        house.add(walls);
+        const stoneMat  = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.92 });
+        const wallMat   = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.78 });
+        const woodTrim  = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.82 });
+        const darkWood  = new THREE.MeshStandardMaterial({ color: 0x3b2314, roughness: 0.85 });
+        const roofMat   = new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.65, metalness: 0.15 });
+        const frameMat  = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 });
 
-        const roof = new THREE.Mesh(
-            new THREE.ConeGeometry(2.95, 1.55, 4),
-            new THREE.MeshStandardMaterial({ color: 0x881337, roughness: 0.7 })
-        );
-        roof.rotation.y = Math.PI / 4;
-        roof.position.y = 3.25;
-        roof.castShadow = true;
-        house.add(roof);
+        // Фундамент
+        const found = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.38, 5.2), stoneMat);
+        found.position.y = 0.19; found.receiveShadow = true; found.castShadow = true;
+        house.add(found);
 
+        // Основной сруб / стены
+        const body = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.55, 4.9), wallMat);
+        body.position.y = 0.38 + 1.275; body.castShadow = true; body.receiveShadow = true;
+        house.add(body);
+
+        // Угловые деревянные наличники (брус)
+        [[-2.12, -2.47], [2.12, -2.47], [-2.12, 2.47], [2.12, 2.47]].forEach(([cx, cz]) => {
+            const post = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.6, 0.16), woodTrim);
+            post.position.set(cx, 1.66, cz);
+            house.add(post);
+        });
+
+        // Двускатная крыша + фронтоны
+        const gableShape = new THREE.Shape();
+        gableShape.moveTo(-2.15, 0);
+        gableShape.lineTo(2.15, 0);
+        gableShape.lineTo(0, 1.48);
+        gableShape.closePath();
+        const gableGeo = new THREE.ExtrudeGeometry(gableShape, { depth: 4.92, bevelEnabled: false });
+        const gable = new THREE.Mesh(gableGeo, wallMat);
+        gable.position.set(0, 2.93, -2.46);
+        gable.castShadow = true;
+        house.add(gable);
+
+        const slopeLen = Math.hypot(2.45, 1.68);
+        const slopeAng = Math.atan2(1.48, 2.15);
+        const roofL = new THREE.Mesh(new THREE.BoxGeometry(slopeLen, 0.12, 5.5), roofMat);
+        roofL.position.set(-1.18, 3.68, 0); roofL.rotation.z = slopeAng; roofL.castShadow = true;
+        const roofR = new THREE.Mesh(new THREE.BoxGeometry(slopeLen, 0.12, 5.5), roofMat);
+        roofR.position.set(1.18, 3.68, 0); roofR.rotation.z = -slopeAng; roofR.castShadow = true;
+        const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 5.56), darkWood);
+        ridge.position.set(0, 4.44, 0);
+        house.add(roofL, roofR, ridge);
+
+        // Кирпичная труба
+        const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.56, 1.25, 0.56), new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.85 }));
+        chimney.position.set(0.85, 4.35, -1.1); chimney.castShadow = true;
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.08, 0.68), stoneMat);
+        cap.position.set(0.85, 5.01, -1.1);
+        house.add(chimney, cap);
+
+        // Крыльцо со стороны теплицы (-X)
+        const porchDeck = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.24, 2.2), darkWood);
+        porchDeck.position.set(-2.65, 0.26, 0.35); porchDeck.receiveShadow = true;
+        const step = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.14, 1.4), darkWood);
+        step.position.set(-3.35, 0.08, 0.35);
+        const awning = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.08, 2.35), roofMat);
+        awning.position.set(-2.68, 2.55, 0.35); awning.rotation.z = 0.22; awning.castShadow = true;
+        [-0.65, 1.35].forEach(pz => {
+            const pCol = new THREE.Mesh(new THREE.BoxGeometry(0.10, 2.15, 0.10), woodTrim);
+            pCol.position.set(-3.14, 1.35, pz);
+            house.add(pCol);
+        });
+        house.add(porchDeck, step, awning);
+
+        // Входная дверь
+        const door = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.92, 0.92), darkWood);
+        door.position.set(-2.12, 1.35, 0.35);
+        const handle = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), new THREE.MeshStandardMaterial({ color: 0xeab308, metalness: 0.8 }));
+        handle.position.set(-2.18, 1.32, 0.02);
+        house.add(door, handle);
+
+        // Уличный фонарь у входа
+        const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 1.4 }));
+        lantern.position.set(-2.22, 2.18, -0.32);
+        house.add(lantern);
+
+        // Окна с рамами и переплётом
         houseWinMat = new THREE.MeshStandardMaterial({
-            color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 0.5,
+            color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 0.55,
             polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
         });
-        const w1 = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.75), houseWinMat);
-        w1.position.set(-1.85, 1.4, 0.6); w1.rotation.y = -Math.PI / 2;
-        const w2 = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.75), houseWinMat);
-        w2.position.set(-0.55, 1.4, 1.65);
-        house.add(w1, w2);
+        function addWindow(wx, wy, wz, rotY) {
+            const wg = new THREE.Group();
+            wg.position.set(wx, wy, wz);
+            wg.rotation.y = rotY;
+            const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.96), houseWinMat);
+            const fT = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.08, 0.08), frameMat); fT.position.y = 0.50;
+            const fB = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.09, 0.12), frameMat); fB.position.y = -0.50;
+            const fL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.96, 0.08), frameMat); fL.position.x = -0.48;
+            const fR = fL.clone(); fR.position.x = 0.48;
+            const mV = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.92, 0.05), frameMat);
+            const mH = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.04, 0.05), frameMat); mH.position.y = 0.12;
+            wg.add(glass, fT, fB, fL, fR, mV, mH);
+            house.add(wg);
+        }
+        addWindow(-2.13, 1.65, -1.45, -Math.PI / 2);
+        addWindow(-0.75, 1.65,  2.48, 0);
+        addWindow( 0.85, 1.65,  2.48, 0);
+
+        // Пара декоративных елей у дома
+        [[-1.2, -4.1], [2.6, -3.6], [3.2, 2.4]].forEach(([tx, tz], idx) => {
+            const tree = new THREE.Group();
+            tree.position.set(tx, 0, tz);
+            const s = 0.85 + (idx % 2) * 0.25;
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.14, 0.8, 7), darkWood);
+            trunk.position.y = 0.4;
+            const pineMat = new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.85 });
+            const c1 = new THREE.Mesh(new THREE.ConeGeometry(0.75 * s, 1.3 * s, 7), pineMat); c1.position.y = 1.25 * s; c1.castShadow = true;
+            const c2 = new THREE.Mesh(new THREE.ConeGeometry(0.58 * s, 1.1 * s, 7), pineMat); c2.position.y = 1.95 * s; c2.castShadow = true;
+            const c3 = new THREE.Mesh(new THREE.ConeGeometry(0.38 * s, 0.85 * s, 7), pineMat); c3.position.y = 2.55 * s;
+            tree.add(trunk, c1, c2, c3);
+            house.add(tree);
+        });
 
         scene.add(house);
     }
@@ -1471,6 +1608,7 @@
     function buildGreenhouseShell() {
         const gh = new THREE.Group();
         const width = 5.6, length = 8.8, radius = width / 2, wallH = 1.75;
+        wallColliders = [];
 
         const floor = new THREE.Mesh(
             new THREE.BoxGeometry(width + 0.3, 0.16, length + 0.3),
@@ -1479,7 +1617,7 @@
         floor.position.y = 0.08; floor.receiveShadow = true;
         gh.add(floor);
 
-        // Walkway tiles spaced >= 0.04 above floor top (0.16)
+        // Центральная дорожка из плитки
         const tileMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.85 });
         for (let z = -3.8; z <= 3.8; z += 0.76) {
             const tile = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.04, 0.62), tileMat);
@@ -1487,6 +1625,7 @@
             gh.add(tile);
         }
 
+        // Металлический арочный каркас
         const frameMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.7, roughness: 0.3 });
         for (let i = 0; i < 7; i++) {
             const z = -length / 2 + (i / 6) * length;
@@ -1509,7 +1648,17 @@
             gh.add(p);
         });
 
-        // Translucent polycarbonate shell: depthWrite: false, side: THREE.FrontSide (prevents sorting flicker)
+        // Стойки заднего и переднего торцов
+        [-1.0, 1.0].forEach(tx => {
+            const hTop = wallH + Math.sin(Math.acos(tx / radius)) * (radius * 0.82);
+            [-length / 2, length / 2].forEach(tz => {
+                const col = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, hTop - 0.16, 8), frameMat);
+                col.position.set(tx, (hTop + 0.16) / 2, tz);
+                gh.add(col);
+            });
+        });
+
+        // Поликарбонат
         const polyMat = new THREE.MeshStandardMaterial({
             color: 0xcbe8ff, transparent: true, opacity: 0.14,
             roughness: 0.18, metalness: 0.05, side: THREE.FrontSide, depthWrite: false
@@ -1528,7 +1677,27 @@
         const wR = new THREE.Mesh(sideGeo, polyMat); wR.position.set(radius + 0.05, wallH / 2 + 0.08, 0); wR.rotation.y = Math.PI / 2;
         gh.add(wL, wR);
 
-        // Roof vent flap
+        // Невидимые коллайдеры стен/торцов для настенного монтажа (рейкастинг по нормали)
+        const colMat = new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide });
+        function addWallCollider(w, h, px, py, pz, rotY, normalVec) {
+            const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), colMat);
+            m.position.set(px, py, pz);
+            m.rotation.y = rotY;
+            m.userData.wallNormal = normalVec.clone().normalize();
+            gh.add(m);
+            wallColliders.push(m);
+        }
+        // Задняя стена (-Z, нормаль внутрь +Z)
+        addWallCollider(width - 0.4, 3.0, 0, 1.75, -length / 2 + 0.06, 0, new THREE.Vector3(0, 0, 1));
+        // Левая боковая стена (-X, нормаль внутрь +X)
+        addWallCollider(length - 0.4, wallH - 0.25, -radius + 0.06, 1.0, 0, Math.PI / 2, new THREE.Vector3(1, 0, 0));
+        // Правая боковая стена (+X, нормаль внутрь -X)
+        addWallCollider(length - 0.4, wallH - 0.25, radius - 0.06, 1.0, 0, -Math.PI / 2, new THREE.Vector3(-1, 0, 0));
+        // Передний торец справа и слева от прохода (+Z, нормаль внутрь -Z)
+        addWallCollider(1.85, 2.4, -1.78, 1.45, length / 2 - 0.06, Math.PI, new THREE.Vector3(0, 0, -1));
+        addWallCollider(1.85, 2.4,  1.78, 1.45, length / 2 - 0.06, Math.PI, new THREE.Vector3(0, 0, -1));
+
+        // Форточка крыши
         roofHatchPivot = new THREE.Group();
         roofHatchPivot.position.set(0, wallH + radius * 0.82 + 0.06, 0.2);
         const hatch = new THREE.Mesh(
@@ -1544,87 +1713,113 @@
 
     function createPlantMesh(cropKey) {
         const p = new THREE.Group();
-        const stemMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.7 });
-        const leafMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.6 });
-        const darkLeaf = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.65 });
+        const stemMat   = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.72 });
+        const leafMat   = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.58 });
+        const darkLeaf  = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.65 });
+        const stakeMat  = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.9 });
 
         if (cropKey === 'tomato') {
-            const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.03, 0.9, 6), stemMat);
-            stem.position.y = 0.45; p.add(stem);
-            for (let i = 0; i < 3; i++) {
-                const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.16, 0), i % 2 ? leafMat : darkLeaf);
-                bush.position.set((i % 2 ? 0.04 : -0.04), 0.34 + i * 0.23, 0);
-                bush.scale.set(1.2, 0.7, 1.2); p.add(bush);
+            // Шпалерный колышек + извилистый стебель + ярусная листва + гроздья томатов
+            const stake = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.016, 1.05, 6), stakeMat);
+            stake.position.set(-0.04, 0.52, -0.03); p.add(stake);
+            const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.028, 0.95, 7), stemMat);
+            stem.position.y = 0.47; p.add(stem);
+            for (let i = 0; i < 4; i++) {
+                const ang = i * 1.6;
+                const branch = new THREE.Mesh(new THREE.DodecahedronGeometry(0.15, 1), i % 2 ? leafMat : darkLeaf);
+                branch.position.set(Math.cos(ang) * 0.06, 0.26 + i * 0.21, Math.sin(ang) * 0.06);
+                branch.scale.set(1.25, 0.65, 1.25); p.add(branch);
             }
-            const red = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.35 });
-            for (let f = 0; f < 3; f++) {
-                const t = new THREE.Mesh(new THREE.SphereGeometry(0.052, 8, 8), red);
-                t.position.set(Math.cos(f * 2.1) * 0.13, 0.38 + f * 0.17, Math.sin(f * 2.1) * 0.13);
+            const red = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.28, metalness: 0.05 });
+            for (let f = 0; f < 5; f++) {
+                const a = f * 1.35;
+                const t = new THREE.Mesh(new THREE.SphereGeometry(0.046, 10, 8), red);
+                t.position.set(Math.cos(a) * 0.14, 0.30 + (f % 3) * 0.21, Math.sin(a) * 0.14);
                 p.add(t);
             }
         } else if (cropKey === 'strawberry') {
-            for (let i = 0; i < 4; i++) {
-                const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.13, 7, 6), darkLeaf);
-                leaf.scale.set(1.25, 0.55, 1.25);
-                leaf.position.set(Math.cos(i * 1.57) * 0.1, 0.09, Math.sin(i * 1.57) * 0.1);
+            // Розетка листьев + белые цветки + красные ягоды
+            for (let i = 0; i < 6; i++) {
+                const a = (i / 6) * Math.PI * 2;
+                const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), i % 2 ? leafMat : darkLeaf);
+                leaf.scale.set(1.25, 0.48, 1.15);
+                leaf.position.set(Math.cos(a) * 0.11, 0.08 + (i % 2) * 0.04, Math.sin(a) * 0.11);
                 p.add(leaf);
             }
-            const berryMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35 });
-            for (let b = 0; b < 3; b++) {
-                const berry = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.08, 6), berryMat);
+            const berryMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.32 });
+            const whiteFl  = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 });
+            for (let b = 0; b < 4; b++) {
+                const a = b * 1.57 + 0.4;
+                const berry = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.075, 7), berryMat);
                 berry.rotation.x = Math.PI;
-                berry.position.set(Math.cos(b * 2.1) * 0.15, 0.11, Math.sin(b * 2.1) * 0.15);
+                berry.position.set(Math.cos(a) * 0.15, 0.09, Math.sin(a) * 0.15);
                 p.add(berry);
             }
+            for (let w = 0; w < 2; w++) {
+                const fl = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 6), whiteFl);
+                fl.position.set((w ? 0.07 : -0.07), 0.16, 0.05); p.add(fl);
+            }
         } else if (cropKey === 'cucumber') {
-            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.15, 6), new THREE.MeshStandardMaterial({ color: 0x92400e }));
-            post.position.y = 0.57; p.add(post);
-            const cucMat = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.4 });
-            for (let i = 0; i < 4; i++) {
-                const lf = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.03, 0.2), darkLeaf);
-                lf.position.set(Math.cos(i * 1.6) * 0.12, 0.26 + i * 0.23, Math.sin(i * 1.6) * 0.12);
-                lf.rotation.set(0.25, i, 0.2); p.add(lf);
+            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, 1.22, 6), stakeMat);
+            post.position.y = 0.61; p.add(post);
+            const cucMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.35 });
+            const yelMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.4 });
+            for (let i = 0; i < 5; i++) {
+                const a = i * 1.3;
+                const lf = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.14, 0.025, 6), i % 2 ? darkLeaf : leafMat);
+                lf.position.set(Math.cos(a) * 0.12, 0.22 + i * 0.21, Math.sin(a) * 0.12);
+                lf.rotation.set(0.35, a, 0.25); p.add(lf);
             }
-            for (let c = 0; c < 2; c++) {
-                const cuc = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.22, 7), cucMat);
-                cuc.position.set(c ? 0.11 : -0.11, 0.42 + c * 0.3, 0.07); cuc.rotation.z = 0.18; p.add(cuc);
+            for (let c = 0; c < 3; c++) {
+                const a = c * 2.1;
+                const cuc = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.026, 0.22, 8), cucMat);
+                cuc.position.set(Math.cos(a) * 0.11, 0.35 + c * 0.27, Math.sin(a) * 0.11);
+                cuc.rotation.z = 0.15; p.add(cuc);
             }
+            const fl = new THREE.Mesh(new THREE.SphereGeometry(0.028, 6, 6), yelMat);
+            fl.position.set(0.09, 0.92, 0.08); p.add(fl);
         } else if (cropKey === 'pepper') {
-            const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.032, 0.55, 6), stemMat);
-            stem.position.y = 0.27; p.add(stem);
-            const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.19, 0), darkLeaf);
-            bush.position.y = 0.42; bush.scale.set(1.15, 0.85, 1.15); p.add(bush);
-            const pRed = new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.3 });
-            const pYel = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.3 });
+            const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.032, 0.58, 7), stemMat);
+            stem.position.y = 0.29; p.add(stem);
             for (let i = 0; i < 3; i++) {
-                const pep = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.13, 0.08), i % 2 ? pRed : pYel);
-                pep.position.set(Math.cos(i * 2.1) * 0.14, 0.35 + (i % 2) * 0.1, Math.sin(i * 2.1) * 0.14);
+                const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.16, 1), i % 2 ? leafMat : darkLeaf);
+                bush.position.set(Math.cos(i * 2.1) * 0.07, 0.38 + (i % 2) * 0.12, Math.sin(i * 2.1) * 0.07);
+                bush.scale.set(1.1, 0.8, 1.1); p.add(bush);
+            }
+            const pRed = new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.28 });
+            const pYel = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.28 });
+            for (let i = 0; i < 4; i++) {
+                const pep = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.034, 0.13, 7), i % 2 ? pRed : pYel);
+                pep.position.set(Math.cos(i * 1.6) * 0.14, 0.34 + (i % 2) * 0.12, Math.sin(i * 1.6) * 0.14);
                 p.add(pep);
             }
         } else if (cropKey === 'flowers') {
             const budColors = [0xf43f5e, 0xfb7185, 0xfbbf24, 0xe879f9];
-            for (let i = 0; i < 3; i++) {
-                const ang = i * 2.1;
-                const st = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.016, 0.65, 6), stemMat);
-                st.position.set(Math.cos(ang) * 0.08, 0.32, Math.sin(ang) * 0.08); p.add(st);
-                const bud = new THREE.Mesh(new THREE.SphereGeometry(0.068, 8, 8), new THREE.MeshStandardMaterial({ color: budColors[i % budColors.length], roughness: 0.4 }));
-                bud.scale.set(1, 1.25, 1); bud.position.set(Math.cos(ang) * 0.08, 0.67, Math.sin(ang) * 0.08);
+            for (let i = 0; i < 4; i++) {
+                const ang = i * 1.57;
+                const h = 0.56 + (i % 2) * 0.14;
+                const st = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.015, h, 6), stemMat);
+                st.position.set(Math.cos(ang) * 0.09, h / 2, Math.sin(ang) * 0.09); p.add(st);
+                const bud = new THREE.Mesh(new THREE.DodecahedronGeometry(0.068, 0), new THREE.MeshStandardMaterial({ color: budColors[i % budColors.length], roughness: 0.35 }));
+                bud.scale.set(1.1, 1.15, 1.1); bud.position.set(Math.cos(ang) * 0.09, h + 0.03, Math.sin(ang) * 0.09);
                 p.add(bud);
             }
         } else if (cropKey === 'basil') {
-            for (let i = 0; i < 6; i++) {
-                const lf = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.28, 5), i % 2 ? leafMat : darkLeaf);
-                lf.position.set(Math.cos(i * 1.05) * 0.09, 0.14, Math.sin(i * 1.05) * 0.09);
-                lf.rotation.set(Math.sin(i) * 0.4, 0, Math.cos(i) * 0.4); p.add(lf);
+            for (let i = 0; i < 8; i++) {
+                const a = (i / 8) * Math.PI * 2;
+                const lf = new THREE.Mesh(new THREE.SphereGeometry(0.09, 7, 6), i % 2 ? leafMat : darkLeaf);
+                lf.scale.set(0.8, 1.35, 0.6);
+                lf.position.set(Math.cos(a) * 0.10, 0.12 + (i % 2) * 0.07, Math.sin(a) * 0.10);
+                lf.rotation.set(Math.sin(a) * 0.4, a, Math.cos(a) * 0.4); p.add(lf);
             }
         } else {
-            const tray = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.06, 0.36), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+            const tray = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.06, 0.42), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 }));
             tray.position.y = 0.04; p.add(tray);
-            const spMat = new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.5 });
+            const spMat = new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.45 });
             for (let ix = -1; ix <= 1; ix++) {
                 for (let iz = -1; iz <= 1; iz++) {
-                    const sp = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.14, 5), spMat);
-                    sp.position.set(ix * 0.1, 0.13, iz * 0.1); p.add(sp);
+                    const sp = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.16, 6), spMat);
+                    sp.position.set(ix * 0.11, 0.14, iz * 0.11); p.add(sp);
                 }
             }
         }
@@ -1635,44 +1830,75 @@
         while (bedsGroup.children.length) bedsGroup.remove(bedsGroup.children[0]);
         soilMaterials = [];
 
-        const woodMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.9 });
-        const dividerMat = new THREE.MeshStandardMaterial({ color: 0x855e42, roughness: 0.85 });
-        const dripMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.5 });
+        const woodMat    = new THREE.MeshStandardMaterial({ color: 0x6b442a, roughness: 0.88 });
+        const trimMat    = new THREE.MeshStandardMaterial({ color: 0x4a2e1b, roughness: 0.85 });
+        const bracketMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.75, roughness: 0.35 });
+        const dripMat    = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.45 });
+        const emitMat    = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.4 });
         const zones = getActiveZonesConfig();
+
+        function addRaisedBedFrame(parent, w, l, h = 0.36) {
+            const boardH = h / 2 - 0.01;
+            const t = 0.06;
+            // 2 яруса досок по периметру (виден зазор между досками)
+            [0.09, 0.27].forEach(by => {
+                const sL = new THREE.Mesh(new THREE.BoxGeometry(t, boardH, l), woodMat); sL.position.set(-w / 2 + t / 2, by, 0);
+                const sR = sL.clone(); sR.position.x = w / 2 - t / 2;
+                const sF = new THREE.Mesh(new THREE.BoxGeometry(w, boardH, t), woodMat); sF.position.set(0, by, l / 2 - t / 2);
+                const sB = sF.clone(); sB.position.z = -l / 2 + t / 2;
+                [sL, sR, sF, sB].forEach(m => { m.castShadow = true; m.receiveShadow = true; parent.add(m); });
+            });
+            // Угловые столбики + металлические уголки
+            [[-w / 2, -l / 2], [w / 2, -l / 2], [-w / 2, l / 2], [w / 2, l / 2]].forEach(([cx, cz]) => {
+                const post = new THREE.Mesh(new THREE.BoxGeometry(0.09, h + 0.04, 0.09), trimMat);
+                post.position.set(cx, h / 2 + 0.01, cz);
+                const brk = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.08, 0.11), bracketMat);
+                brk.position.set(cx, h - 0.04, cz);
+                parent.add(post, brk);
+            });
+        }
 
         if (appState.bedLayout === 'parallel2') {
             [-1.48, 1.48].forEach(bx => {
-                const frame = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.32, 7.12), woodMat);
-                frame.position.set(bx, 0.36, 0);
-                frame.castShadow = true; frame.receiveShadow = true;
-                bedsGroup.add(frame);
+                const fg = new THREE.Group();
+                fg.position.set(bx, 0.18, 0);
+                addRaisedBedFrame(fg, 1.86, 7.12, 0.36);
+                bedsGroup.add(fg);
             });
         }
 
         zones.forEach(z => {
             const g = new THREE.Group();
-            g.position.set(z.x, 0.20, z.z);
+            g.position.set(z.x, 0.18, z.z);
 
             if (!z.isParallel) {
-                const box = new THREE.Mesh(new THREE.BoxGeometry(z.w, 0.32, z.l), woodMat);
-                box.position.y = 0.16; box.castShadow = true; box.receiveShadow = true;
-                g.add(box);
+                addRaisedBedFrame(g, z.w, z.l, 0.36);
             } else if (z.segIndex > 0) {
-                const divPlank = new THREE.Mesh(new THREE.BoxGeometry(z.w + 0.12, 0.44, 0.08), dividerMat);
-                divPlank.position.set(0, 0.22, -z.l / 2 - 0.05);
+                const divPlank = new THREE.Mesh(new THREE.BoxGeometry(z.w + 0.08, 0.42, 0.07), trimMat);
+                divPlank.position.set(0, 0.21, -z.l / 2 - 0.05);
                 g.add(divPlank);
             }
 
-            // Soil cleanly raised >= 0.04 above bed top to eliminate Z-fighting
+            // Плодородный грунт
             const soilMat = new THREE.MeshStandardMaterial({ color: 0x3b2618, roughness: 1.0 });
             soilMaterials.push(soilMat);
-            const soil = new THREE.Mesh(new THREE.BoxGeometry(z.w - 0.14, 0.08, z.l - 0.14), soilMat);
-            soil.position.y = 0.36; soil.receiveShadow = true;
+            const soil = new THREE.Mesh(new THREE.BoxGeometry(z.w - 0.14, 0.10, z.l - 0.14), soilMat);
+            soil.position.y = 0.31; soil.receiveShadow = true;
             g.add(soil);
 
-            const tape = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, z.l - 0.22, 6), dripMat);
-            tape.rotation.x = Math.PI / 2; tape.position.set(0, 0.44, 0);
-            g.add(tape);
+            // Две линии капельного полива с капельницами
+            [-0.28, 0.28].forEach(dx => {
+                const tape = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, z.l - 0.22, 6), dripMat);
+                tape.rotation.x = Math.PI / 2; tape.position.set(dx, 0.38, 0);
+                g.add(tape);
+                const emitCount = Math.max(2, Math.floor(z.l / 0.75));
+                for (let e = 0; e < emitCount; e++) {
+                    const ez = -z.l / 2 + 0.35 + (e / Math.max(1, emitCount - 1)) * (z.l - 0.7);
+                    const em = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.03, 6), emitMat);
+                    em.position.set(dx, 0.39, ez);
+                    g.add(em);
+                }
+            });
 
             const cropKey = appState.zoneCrops[z.key] || 'tomato';
             const rows = Math.max(1, Math.min(4, Math.floor(z.l / 0.85)));
@@ -1681,112 +1907,285 @@
                     const px = -z.w * 0.26 + c * (z.w * 0.52);
                     const pz = rows === 1 ? 0 : (-z.l / 2 + 0.42 + (r / (rows - 1)) * (z.l - 0.84));
                     const plant = createPlantMesh(cropKey);
-                    plant.position.set(px, 0.40, pz);
+                    plant.position.set(px, 0.36, pz);
                     g.add(plant);
                 }
             }
 
             const labelSpr = createTextSprite(`${z.key}: ${CROPS[cropKey].name.split(' ')[0]}`);
-            labelSpr.position.set(0, 1.45, 0);
+            labelSpr.position.set(0, 1.48, 0);
             g.add(labelSpr);
             bedsGroup.add(g);
         });
+
+        if (utilitiesGroup && appState.devices.length) rebuild3DUtilities();
     }
 
     function buildSceneDeviceMesh(type) {
         const g = new THREE.Group();
         const meta = {};
 
+        const darkMetal = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.35 });
+        const steelMat  = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.8, roughness: 0.28 });
+        const brassMat  = new THREE.MeshStandardMaterial({ color: 0xd4a017, metalness: 0.85, roughness: 0.25 });
+        const blackABS  = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6 });
+
         if (type === 'controller') {
-            const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.35, 10), new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.7 }));
-            pole.position.y = 0.675; g.add(pole);
-            const box = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.7, 0.26), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.4 }));
-            box.position.y = 1.45; box.castShadow = true; g.add(box);
+            // Стойка (скрывается при настенном монтаже)
+            const standG = new THREE.Group();
+            const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 1.35, 10), darkMetal);
+            pole.position.y = 0.675;
+            const basePlate = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.20, 0.05, 12), darkMetal);
+            basePlate.position.y = 0.025;
+            standG.add(pole, basePlate);
+            g.add(standG);
+            meta.stand = standG;
+
+            // Корпус контроллера (при настенном монтаже сдвигается к y=0, z=+0.15)
+            const bodyG = new THREE.Group();
+            bodyG.position.set(0, 1.45, 0);
+
+            const box = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.72, 0.26), new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.42, metalness: 0.2 }));
+            box.castShadow = true;
+            const seal = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.70, 0.03), new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.6 }));
+            seal.position.z = 0.135;
+            const lid = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.71, 0.04), new THREE.MeshStandardMaterial({ color: 0xdbeafe, transparent: true, opacity: 0.38, depthWrite: false }));
+            lid.position.z = 0.16;
             const oled = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.19), new THREE.MeshStandardMaterial({
                 color: 0x06b6d4, emissive: 0x0891b2, emissiveIntensity: 1.0,
                 polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
             }));
-            oled.position.set(0, 1.58, 0.175); g.add(oled);
-            const ant1 = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.02, 0.52, 8), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
-            ant1.position.set(0.16, 2.06, 0);
-            const ant2 = ant1.clone(); ant2.position.set(-0.16, 2.0, 0); ant2.scale.y = 0.7;
-            g.add(ant1, ant2);
+            oled.position.set(-0.04, 0.13, 0.185);
+            const enc = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.07, 14), steelMat);
+            enc.rotation.x = Math.PI / 2; enc.position.set(0.14, -0.14, 0.20);
+            const ant1 = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.02, 0.52, 8), blackABS);
+            ant1.position.set(0.17, 0.60, 0);
+            const ant2 = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.018, 0.36, 8), blackABS);
+            ant2.position.set(-0.17, 0.52, 0);
+            [-0.18, -0.06, 0.06, 0.18].forEach(gx => {
+                const pg = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.028, 0.09, 6), blackABS);
+                pg.position.set(gx, -0.40, 0);
+                bodyG.add(pg);
+            });
+            bodyG.add(box, seal, lid, oled, enc, ant1, ant2);
+            g.add(bodyG);
+            meta.bodyGroup = bodyG;
+
         } else if (type === 'sht40') {
-            const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 1.8, 8), new THREE.MeshStandardMaterial({ color: 0x64748b }));
-            stand.position.y = 0.9; g.add(stand);
-            for (let i = 0; i < 4; i++) {
-                const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.025, 12), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 }));
-                plate.position.y = 1.66 + i * 0.065; g.add(plate);
+            const standG = new THREE.Group();
+            const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 1.72, 8), darkMetal);
+            stand.position.y = 0.86;
+            const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.04, 10), darkMetal);
+            foot.position.y = 0.02;
+            standG.add(stand, foot);
+            g.add(standG);
+            meta.stand = standG;
+
+            const bracketG = new THREE.Group();
+            const arm = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 0.24), darkMetal);
+            arm.position.set(0, 0, 0.12);
+            const plateM = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.18, 0.03), darkMetal);
+            plateM.position.set(0, 0, 0.015);
+            bracketG.add(arm, plateM);
+            bracketG.visible = false;
+            g.add(bracketG);
+            meta.wallBracket = bracketG;
+
+            const headG = new THREE.Group();
+            headG.position.set(0, 1.66, 0);
+            const whiteUV = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.38 });
+            for (let i = 0; i < 6; i++) {
+                const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.12, 0.022, 16), whiteUV);
+                plate.position.y = i * 0.046;
+                headG.add(plate);
             }
+            const ptfe = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.042, 0.10, 10), steelMat);
+            ptfe.position.y = -0.05;
+            headG.add(ptfe);
+            g.add(headG);
+            meta.bodyGroup = headG;
+
         } else if (type === 'soil') {
-            const head = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.2, 0.08), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
-            head.position.y = 0.62; g.add(head);
-            const led = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 8), new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x10b981, emissiveIntensity: 1.2 }));
-            led.position.set(0, 0.66, 0.06); g.add(led);
-            const probe = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.25, 0.025), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
-            probe.position.y = 0.44; g.add(probe);
+            const head = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.18, 0.08), blackABS);
+            head.position.y = 0.54;
+            const led = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x10b981, emissiveIntensity: 1.4 }));
+            led.position.set(0.04, 0.58, 0.048);
+            const fork1 = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.26, 0.018), new THREE.MeshStandardMaterial({ color: 0xeab308, metalness: 0.7, roughness: 0.3 }));
+            fork1.position.set(-0.04, 0.34, 0);
+            const fork2 = fork1.clone(); fork2.position.x = 0.0;
+            const dsProbe = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.25, 8), steelMat);
+            dsProbe.position.set(0.048, 0.34, 0);
+            g.add(head, led, fork1, fork2, dsProbe);
+
         } else if (type === 'heater') {
-            const body = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.50, 0.86), new THREE.MeshStandardMaterial({ color: 0x991b1b, metalness: 0.45, roughness: 0.45 }));
-            body.position.y = 0.42; body.castShadow = true; g.add(body);
+            const redMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, metalness: 0.42, roughness: 0.38 });
+            // Трубчатые ножки
+            [-0.36, 0.36].forEach(lz => {
+                const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.46, 8), blackABS);
+                foot.rotation.z = Math.PI / 2; foot.position.set(0, 0.05, lz);
+                const l1 = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.16, 8), blackABS);
+                l1.position.set(0.14, 0.13, lz);
+                const l2 = l1.clone(); l2.position.x = -0.14;
+                g.add(foot, l1, l2);
+            });
+            const body = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.46, 0.88), redMat);
+            body.position.y = 0.42; body.castShadow = true;
             const coilMat = new THREE.MeshStandardMaterial({ color: 0x7c2d12, emissive: 0xff4500, emissiveIntensity: 0 });
-            const coil = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.28, 0.68), coilMat);
-            coil.position.y = 0.42; g.add(coil);
-            const light = new THREE.PointLight(0xff5500, 0, 4.5); light.position.set(0, 0.65, 0); g.add(light);
+            const coil = new THREE.Mesh(new THREE.BoxGeometry(0.39, 0.26, 0.70), coilMat);
+            coil.position.y = 0.42;
+            // Защитные жалюзи спереди
+            for (let s = 0; s < 4; s++) {
+                const slat = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.025, 0.78), darkMetal);
+                slat.position.set(0.195, 0.30 + s * 0.08, 0);
+                g.add(slat);
+            }
+            const light = new THREE.PointLight(0xff5500, 0, 4.5); light.position.set(0.3, 0.65, 0);
+            g.add(body, coil, light);
             meta.coilMat = coilMat; meta.light = light;
+
         } else if (type === 'valve') {
-            const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.36, 12), new THREE.MeshStandardMaterial({ color: 0xd4a017, metalness: 0.8 }));
-            pipe.rotation.z = Math.PI / 2; pipe.position.y = 0.30; g.add(pipe);
+            const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.38, 14), brassMat);
+            pipe.rotation.z = Math.PI / 2; pipe.position.y = 0.22;
+            [-0.14, 0.14].forEach(hx => {
+                const hex = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, 0.06, 6), brassMat);
+                hex.rotation.z = Math.PI / 2; hex.position.set(hx, 0.22, 0);
+                g.add(hex);
+            });
+            const flange = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.04, 0.22), steelMat);
+            flange.position.y = 0.31;
             const solMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, emissive: 0x3b82f6, emissiveIntensity: 0 });
-            const sol = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.22, 0.2), solMat);
-            sol.position.y = 0.48; g.add(sol); meta.solMat = solMat;
+            const sol = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.22, 0.20), solMat);
+            sol.position.y = 0.44;
+            const din = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.12, 0.10), darkMetal);
+            din.position.set(0.14, 0.44, 0);
+            g.add(pipe, flange, sol, din);
+            meta.solMat = solMat;
+
         } else if (type === 'lamp') {
-            const bar = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 2.8), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6 }));
-            bar.position.y = 2.85; g.add(bar);
+            // Тросы подвеса к аркам
+            [-1.1, 1.1].forEach(cz => {
+                const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.85, 6), steelMat);
+                wire.position.set(0, 0.42, cz);
+                g.add(wire);
+            });
+            const bar = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.07, 2.85), darkMetal);
+            bar.position.y = 0;
+            // Рёбра радиатора
+            for (let f = -2; f <= 2; f++) {
+                const fin = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.05, 2.75), darkMetal);
+                fin.position.set(f * 0.055, 0.055, 0);
+                g.add(fin);
+            }
+            const driver = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.08, 0.65), blackABS);
+            driver.position.y = 0.095;
             const stripMat = new THREE.MeshStandardMaterial({ color: 0xe879f9, emissive: 0xd946ef, emissiveIntensity: 0 });
-            const strip = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.03, 2.65), stripMat);
-            strip.position.y = 2.78; g.add(strip);
-            const ptLight = new THREE.PointLight(0xe879f9, 0, 7.5); ptLight.position.y = 2.52; g.add(ptLight);
+            const strip = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.03, 2.72), stripMat);
+            strip.position.y = -0.05;
+            const ptLight = new THREE.PointLight(0xe879f9, 0, 7.5); ptLight.position.y = -0.35;
+            g.add(bar, driver, strip, ptLight);
             meta.stripMat = stripMat; meta.light = ptLight;
+
         } else if (type === 'fan') {
-            const housing = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.2, 18), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.65 }));
-            housing.rotation.x = Math.PI / 2; housing.position.y = 2.25; g.add(housing);
-            const blades = new THREE.Group(); blades.position.set(0, 2.25, 0.08);
-            const bMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.4 });
+            // Квадратная монтажная рама + диффузор + защитная решётка (центр в 0,0,0, тыл на z=0, дует в +Z)
+            const frame = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.96, 0.14), darkMetal);
+            frame.position.z = 0.07;
+            const ring = new THREE.Mesh(new THREE.TorusGeometry(0.41, 0.045, 10, 24), steelMat);
+            ring.position.z = 0.14;
+            const guard1 = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.01, 6, 20), steelMat); guard1.position.z = 0.18;
+            const guard2 = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.01, 6, 20), steelMat); guard2.position.z = 0.18;
+            const blades = new THREE.Group();
+            blades.position.z = 0.12;
+            const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.11, 0.08, 12), blackABS);
+            hub.rotation.x = Math.PI / 2;
+            blades.add(hub);
+            const bMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.4, roughness: 0.3 });
             for (let i = 0; i < 5; i++) {
                 const a = (i / 5) * Math.PI * 2;
-                const bl = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.36, 0.025), bMat);
+                const bl = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.34, 0.022), bMat);
                 bl.rotation.z = a;
-                bl.position.set(Math.sin(a) * 0.18, Math.cos(a) * 0.18, 0);
+                bl.position.set(Math.sin(a) * 0.19, Math.cos(a) * 0.19, 0);
                 blades.add(bl);
             }
-            g.add(blades); meta.blades = blades;
+            g.add(frame, ring, guard1, guard2, blades);
+            meta.blades = blades;
+
         } else if (type === 'base') {
-            const box = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.44, 0.38), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 }));
-            g.add(box);
-            const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.68, 8), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
-            ant.position.y = 0.54; g.add(ant);
+            const box = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.46, 0.42), darkMetal);
+            const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.72, 8), blackABS);
+            ant.position.y = 0.56;
             loraBaseLedMat = new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x10b981, emissiveIntensity: 1.4 });
             const led = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), loraBaseLedMat);
-            led.position.set(-0.18, 0.08, 0); g.add(led);
+            led.position.set(-0.18, 0.08, 0);
             loraAlarmRing = new THREE.Mesh(
                 new THREE.RingGeometry(0.22, 0.32, 24),
                 new THREE.MeshBasicMaterial({ color: 0xf43f5e, side: THREE.DoubleSide, transparent: true, opacity: 0 })
             );
             loraAlarmRing.rotation.y = -Math.PI / 2; loraAlarmRing.position.set(-0.26, 0.15, 0);
-            g.add(loraAlarmRing);
+            g.add(box, ant, led, loraAlarmRing);
         }
+
         return { group: g, meta };
     }
 
-    function addDevice(type, x, y, z, fixed = false) {
+    // Переключает визуал прибора между напольным и настенным креплением
+    function applyDeviceMountVisuals(type, meta, mountMode) {
+        const isWall = (mountMode === 'wall');
+        if (type === 'controller') {
+            if (meta.stand) meta.stand.visible = !isWall;
+            if (meta.bodyGroup) meta.bodyGroup.position.set(0, isWall ? 0 : 1.45, isWall ? 0.14 : 0);
+        } else if (type === 'sht40') {
+            if (meta.stand) meta.stand.visible = !isWall;
+            if (meta.wallBracket) meta.wallBracket.visible = isWall;
+            if (meta.bodyGroup) meta.bodyGroup.position.set(0, isWall ? -0.10 : 1.66, isWall ? 0.22 : 0);
+        }
+    }
+
+    // Возвращает мировую точку подключения проводов/связей для прибора
+    function getDeviceAnchorPos(dev) {
+        if (dev.type === 'controller') {
+            return new THREE.Vector3(dev.x, dev.mountMode === 'wall' ? dev.y : dev.y + 1.45, dev.z);
+        }
+        if (dev.type === 'sht40') {
+            return new THREE.Vector3(dev.x, dev.mountMode === 'wall' ? dev.y : dev.y + 1.72, dev.z);
+        }
+        if (dev.type === 'fan' || dev.type === 'lamp') {
+            return new THREE.Vector3(dev.x, dev.y, dev.z);
+        }
+        return new THREE.Vector3(dev.x, dev.y + 0.45, dev.z);
+    }
+
+    function rebuildGhostPreview(type) {
+        while (ghostGroup.children.length) ghostGroup.remove(ghostGroup.children[0]);
+        ghostMeta = null;
+        if (!type) { ghostGroup.visible = false; return; }
+
+        const { group, meta } = buildSceneDeviceMesh(type);
+        // Убираем источники света из превью и заменяем материалы на полупрозрачный ghost-материал
+        const toRemove = [];
+        group.traverse(c => {
+            if (c.isLight) toRemove.push(c);
+            if (c.isMesh) {
+                c.material = ghostPreviewMat;
+                c.castShadow = false;
+                c.receiveShadow = false;
+            }
+        });
+        toRemove.forEach(l => l.parent?.remove(l));
+        ghostGroup.add(group);
+        ghostMeta = meta;
+    }
+
+    function addDevice(type, x, y, z, fixed = false, mountMode = 'floor', rotY = 0) {
         const id = 'dev_' + (appState.nextDeviceUid++);
         const { group, meta } = buildSceneDeviceMesh(type);
+        applyDeviceMountVisuals(type, meta, mountMode);
         group.position.set(x, y, z);
+        group.rotation.set(0, rotY, 0);
         group.traverse(c => {
             if (c.isMesh) { c.userData.deviceId = id; c.userData.deviceType = type; }
         });
         devicesGroup.add(group);
-        const rec = { id, type, x, y, z, fixed, group, meta };
+        const rec = { id, type, x, y, z, fixed, mountMode, rotY, group, meta };
         appState.devices.push(rec);
         return rec;
     }
@@ -1797,6 +2196,7 @@
         devicesGroup.remove(appState.devices[idx].group);
         appState.devices.splice(idx, 1);
         rebuild3DLinks();
+        rebuild3DUtilities();
         updateDeviceCounters();
     }
 
@@ -1804,24 +2204,28 @@
         while (devicesGroup.children.length) devicesGroup.remove(devicesGroup.children[0]);
         appState.devices = [];
 
-        addDevice('controller',  2.35, 0.16,  3.55, true);
-        addDevice('base',        8.12, 1.90, -1.60, true);
-        addDevice('heater',     -2.45, 0.16, -1.80, false);
-        addDevice('heater',     -2.45, 0.16,  1.80, false);
-        addDevice('sht40',      -0.45, 0.16, -1.75, false);
-        addDevice('sht40',       0.45, 0.16,  1.75, false);
-        addDevice('soil',       -1.45, 0.16, -1.85, false);
-        addDevice('soil',        1.45, 0.16, -1.85, false);
-        addDevice('soil',       -1.45, 0.16,  1.85, false);
-        addDevice('soil',        1.45, 0.16,  1.85, false);
-        addDevice('lamp',       -1.45, 0.00,  0.00, false);
-        addDevice('lamp',        1.45, 0.00,  0.00, false);
-        addDevice('fan',        -0.95, 0.16, -4.32, false);
-        addDevice('fan',         0.95, 0.16, -4.32, false);
-        addDevice('valve',      -0.85, 0.16, -3.75, false);
-        addDevice('valve',       0.85, 0.16, -3.75, false);
+        // Контроллер смонтирован на правой стене у входа (можно переносить по ПКМ)
+        addDevice('controller',  2.72, 1.38,  3.15, false, 'wall', -Math.PI / 2);
+        // Домашняя база LoRa на доме фермера (фиксирована)
+        addDevice('base',        8.12, 1.95, -1.55, true,  'wall', 0);
+
+        addDevice('heater',     -2.45, 0.16, -1.80, false, 'floor', 0);
+        addDevice('heater',     -2.45, 0.16,  1.80, false, 'floor', 0);
+        addDevice('sht40',      -0.45, 0.16, -1.75, false, 'floor', 0);
+        addDevice('sht40',       0.45, 0.16,  1.75, false, 'floor', 0);
+        addDevice('soil',       -1.45, 0.16, -1.85, false, 'floor', 0);
+        addDevice('soil',        1.45, 0.16, -1.85, false, 'floor', 0);
+        addDevice('soil',       -1.45, 0.16,  1.85, false, 'floor', 0);
+        addDevice('soil',        1.45, 0.16,  1.85, false, 'floor', 0);
+        addDevice('lamp',       -1.45, 2.85,  0.00, false, 'ceiling', 0);
+        addDevice('lamp',        1.45, 2.85,  0.00, false, 'ceiling', 0);
+        addDevice('fan',        -1.05, 2.15, -4.34, false, 'wall', 0);
+        addDevice('fan',         1.05, 2.15, -4.34, false, 'wall', 0);
+        addDevice('valve',      -0.85, 0.16, -3.75, false, 'floor', 0);
+        addDevice('valve',       0.85, 0.16, -3.75, false, 'floor', 0);
 
         rebuild3DLinks();
+        rebuild3DUtilities();
         updateDeviceCounters();
     }
 
@@ -1833,8 +2237,8 @@
         const lora = appState.devices.find(d => d.type === 'base');
         if (!ctrl) return;
 
-        const ctrlPos = new THREE.Vector3(ctrl.x, ctrl.y + 1.45, ctrl.z);
-        const ctrlAnt = new THREE.Vector3(ctrl.x + 0.16, ctrl.y + 2.35, ctrl.z);
+        const ctrlPos = getDeviceAnchorPos(ctrl);
+        const ctrlAnt = new THREE.Vector3(ctrlPos.x, ctrlPos.y + 0.85, ctrlPos.z);
 
         for (let i = 0; i < 3; i++) {
             const ring = new THREE.Mesh(
@@ -1855,17 +2259,19 @@
                 loraAnt
             ]);
             loraArcMat = new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.58 });
-            const tube = new THREE.Mesh(new THREE.TubeGeometry(loraCurve, 32, 0.03, 6, false), loraArcMat);
-            linksGroup.add(tube);
+            linksGroup.add(new THREE.Mesh(new THREE.TubeGeometry(loraCurve, 32, 0.03, 6, false), loraArcMat));
         }
 
         appState.devices.forEach(dev => {
             if (dev.type === 'controller' || dev.type === 'base') return;
             const isSensor = (dev.type === 'sht40' || dev.type === 'soil');
             const color = isSensor ? 0x22d3ee : 0xf59e0b;
-            const targetY = dev.type === 'lamp' ? 2.85 : dev.type === 'fan' ? 2.25 : dev.type === 'sht40' ? 1.75 : 0.55;
-            const endPos = new THREE.Vector3(dev.x, targetY, dev.z);
-            const midPos = new THREE.Vector3((ctrlPos.x + endPos.x) * 0.5, Math.max(0.45, (ctrlPos.y + endPos.y) * 0.5 + (isSensor ? 0.3 : -0.2)), (ctrlPos.z + endPos.z) * 0.5);
+            const endPos = getDeviceAnchorPos(dev);
+            const midPos = new THREE.Vector3(
+                (ctrlPos.x + endPos.x) * 0.5,
+                Math.max(0.45, (ctrlPos.y + endPos.y) * 0.5 + (isSensor ? 0.3 : -0.2)),
+                (ctrlPos.z + endPos.z) * 0.5
+            );
 
             const curve = new THREE.CatmullRomCurve3(isSensor ? [endPos, midPos, ctrlPos] : [ctrlPos, midPos, endPos]);
             linksGroup.add(new THREE.Mesh(
@@ -1880,6 +2286,125 @@
         });
 
         linksGroup.visible = appState.showLinks;
+    }
+
+    // Генерация 3D инженерных сетей: водоснабжение (ПНД трубы) и силовые кабели 220В
+    function rebuild3DUtilities() {
+        while (utilitiesGroup.children.length) utilitiesGroup.remove(utilitiesGroup.children[0]);
+
+        const pipeMat   = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.35, metalness: 0.15 });
+        const fitMat    = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.4 });
+        const cableMat  = new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.55, metalness: 0.15 });
+        const jboxMat   = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 });
+
+        function addSegmentedTube(points, radius, mat, addJoints = false) {
+            for (let i = 0; i < points.length - 1; i++) {
+                const a = points[i], b = points[i + 1];
+                const dist = a.distanceTo(b);
+                if (dist < 0.02) continue;
+                const cyl = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, dist, 8), mat);
+                cyl.position.copy(a).add(b).multiplyScalar(0.5);
+                cyl.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+                utilitiesGroup.add(cyl);
+                if (addJoints && i > 0) {
+                    const joint = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.45, 8, 8), fitMat);
+                    joint.position.copy(a);
+                    utilitiesGroup.add(joint);
+                }
+            }
+        }
+
+        // 1. ВОДОСНАБЖЕНИЕ: от бака (-2.35, -5.25) -> ввод в теплицу -> коллектор -> клапаны -> грядки
+        const tankOut = new THREE.Vector3(-2.35, 0.72, -4.75);
+        const entryIn = new THREE.Vector3(-2.35, 0.38, -4.22);
+        const valves  = appState.devices.filter(d => d.type === 'valve');
+
+        if (valves.length > 0) {
+            const minVx = Math.min(-2.35, ...valves.map(v => v.x));
+            const maxVx = Math.max(-2.35, ...valves.map(v => v.x));
+            addSegmentedTube([
+                tankOut,
+                new THREE.Vector3(-2.35, 0.38, -4.75),
+                entryIn,
+                new THREE.Vector3(minVx, 0.38, -4.22),
+                new THREE.Vector3(maxVx, 0.38, -4.22)
+            ], 0.036, pipeMat, true);
+
+            valves.forEach(v => {
+                const vIn = new THREE.Vector3(v.x, v.y + 0.22, v.z);
+                addSegmentedTube([
+                    new THREE.Vector3(v.x, 0.38, -4.22),
+                    new THREE.Vector3(v.x, 0.38, v.z),
+                    vIn
+                ], 0.028, pipeMat, true);
+
+                // Отвод от клапана к ближайшей стороне грядок
+                const bedX = v.x < 0 ? -1.45 : 1.45;
+                addSegmentedTube([
+                    vIn,
+                    new THREE.Vector3(bedX, 0.38, v.z),
+                    new THREE.Vector3(bedX, 0.56, -3.45)
+                ], 0.024, pipeMat, true);
+            });
+        }
+
+        // 2. СИЛОВЫЕ КАБЕЛИ 220В: ввод от дома фермера -> щиток контроллера -> обогреватели, вентиляторы, лампы
+        const ctrl = appState.devices.find(d => d.type === 'controller');
+        if (ctrl) {
+            const cPos = getDeviceAnchorPos(ctrl);
+            const cBot = new THREE.Vector3(cPos.x, Math.max(0.28, cPos.y - 0.38), cPos.z);
+
+            // Подводящая магистраль 220В от дома фермера в гофре по земле
+            addSegmentedTube([
+                new THREE.Vector3(8.2, 0.45, 0.2),
+                new THREE.Vector3(8.2, 0.14, 0.2),
+                new THREE.Vector3(2.95, 0.14, 0.2),
+                new THREE.Vector3(2.95, 0.14, cPos.z),
+                new THREE.Vector3(cPos.x, 0.14, cPos.z),
+                cBot
+            ], 0.032, cableMat, true);
+
+            // Распределительная коробка на щитке
+            const jb = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.12), jboxMat);
+            jb.position.set(cPos.x, Math.min(2.1, cPos.y + 0.45), cPos.z);
+            utilitiesGroup.add(jb);
+
+            // Трассы 220В к силовым потребителям
+            const powerDevs = appState.devices.filter(d => d.type === 'heater' || d.type === 'fan' || d.type === 'lamp');
+            powerDevs.forEach(dev => {
+                const dPos = getDeviceAnchorPos(dev);
+                if (dev.type === 'heater') {
+                    // По плинтусу вдоль пола
+                    addSegmentedTube([
+                        cBot,
+                        new THREE.Vector3(cPos.x, 0.22, cPos.z),
+                        new THREE.Vector3(2.68, 0.22, -4.18),
+                        new THREE.Vector3(-2.68, 0.22, -4.18),
+                        new THREE.Vector3(-2.68, 0.22, dev.z),
+                        new THREE.Vector3(dev.x, 0.26, dev.z)
+                    ], 0.020, cableMat, false);
+                } else if (dev.type === 'fan') {
+                    // По верхнему контуру каркаса к вентиляторам
+                    addSegmentedTube([
+                        jb.position,
+                        new THREE.Vector3(2.65, 1.78, cPos.z),
+                        new THREE.Vector3(2.65, 1.78, dev.z),
+                        new THREE.Vector3(dev.x, 1.78, dev.z),
+                        dPos
+                    ], 0.018, cableMat, false);
+                } else if (dev.type === 'lamp') {
+                    // По верху к подвесным фитолампам
+                    addSegmentedTube([
+                        jb.position,
+                        new THREE.Vector3(2.55, 2.88, cPos.z),
+                        new THREE.Vector3(2.55, 2.88, dev.z),
+                        new THREE.Vector3(dev.x, 2.88, dev.z)
+                    ], 0.018, cableMat, false);
+                }
+            });
+        }
+
+        utilitiesGroup.visible = appState.showUtilities;
     }
 
     function spawnLoraPacket(isAlarm = false) {
@@ -2945,10 +3470,11 @@
     }
 
     // =========================================================================
-    // 9. POINTER INTERACTION (SELECT, PLACE, DELETE IN 3D)
+    // 9. POINTER INTERACTION (GHOST-PREVIEW, WALL RAYCAST, RMB MOVE, DELETE)
     // =========================================================================
 
     let downPos = { x: 0, y: 0 };
+    let downBtn = 0;
 
     function setPointerCoords(e) {
         const rect = renderer.domElement.getBoundingClientRect();
@@ -2956,30 +3482,129 @@
         pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
     }
 
+    // Вычисляет позицию, ориентацию по нормали и режим крепления (wall / floor / ceiling)
+    function computePlacementTransform(type) {
+        const canWall = (type === 'fan' || type === 'controller' || type === 'sht40');
+        const onlyWall = (type === 'fan');
+        const onlyCeiling = (type === 'lamp');
+
+        if (onlyCeiling) {
+            const hits = raycaster.intersectObject(ceilingPlane);
+            if (hits.length) {
+                const pt = hits[0].point;
+                return {
+                    valid: true,
+                    x: THREE.MathUtils.clamp(pt.x, -2.1, 2.1),
+                    y: 2.85,
+                    z: THREE.MathUtils.clamp(pt.z, -2.7, 2.7),
+                    rotY: 0,
+                    mountMode: 'ceiling'
+                };
+            }
+            return { valid: false };
+        }
+
+        if (canWall) {
+            const wallHits = raycaster.intersectObjects(wallColliders, false);
+            if (wallHits.length) {
+                const hit = wallHits[0];
+                const normal = hit.object.userData.wallNormal;
+                const yaw = Math.atan2(normal.x, normal.z);
+                const pt = hit.point;
+                const minY = type === 'fan' ? 0.85 : 0.75;
+                const maxY = type === 'fan' ? 2.55 : 2.10;
+                return {
+                    valid: true,
+                    x: pt.x + normal.x * 0.02,
+                    y: THREE.MathUtils.clamp(pt.y, minY, maxY),
+                    z: pt.z + normal.z * 0.02,
+                    rotY: yaw,
+                    mountMode: 'wall'
+                };
+            }
+            if (onlyWall) return { valid: false };
+        }
+
+        const floorHits = raycaster.intersectObject(placementPlane);
+        if (floorHits.length) {
+            const pt = floorHits[0].point;
+            return {
+                valid: true,
+                x: THREE.MathUtils.clamp(pt.x, -2.45, 2.45),
+                y: 0.16,
+                z: THREE.MathUtils.clamp(pt.z, -4.0, 4.0),
+                rotY: 0,
+                mountMode: 'floor'
+            };
+        }
+        return { valid: false };
+    }
+
+    function startMovingDevice(deviceId) {
+        const dev = appState.devices.find(d => d.id === deviceId);
+        if (!dev || dev.fixed) return;
+
+        // Если уже что-то переносили — вернём видимость
+        if (appState.movingDeviceId) cancelMoveMode();
+
+        appState.movingDeviceId = deviceId;
+        appState.placeType = null;
+        appState.deleteMode = false;
+        dev.group.visible = false;
+
+        rebuildGhostPreview(dev.type);
+        setPlacementMode(null, false, dev);
+        addEdgeLog(`Перенос: ${BOM_SPECS[dev.type].short} (ЛКМ — поставить, ПКМ/Esc — отмена)`);
+    }
+
+    function cancelMoveMode() {
+        if (!appState.movingDeviceId) return;
+        const dev = appState.devices.find(d => d.id === appState.movingDeviceId);
+        if (dev) dev.group.visible = true;
+        appState.movingDeviceId = null;
+        ghostGroup.visible = false;
+        setPlacementMode(null, false);
+    }
+
+    function onMainContextMenu(e) {
+        e.preventDefault();
+    }
+
     function onMainPointerMove(e) {
         setPointerCoords(e);
         raycaster.setFromCamera(pointer, camera);
 
-        if (appState.placeType) {
-            const hits = raycaster.intersectObject(placementPlane);
-            if (hits.length) {
-                ghostMesh.visible = true;
-                ghostMesh.position.set(hits[0].point.x, 0.55, hits[0].point.z);
+        const activeType = appState.movingDeviceId
+            ? appState.devices.find(d => d.id === appState.movingDeviceId)?.type
+            : appState.placeType;
+
+        if (activeType) {
+            const tr = computePlacementTransform(activeType);
+            ghostState = tr;
+            if (tr.valid) {
+                ghostGroup.visible = true;
+                ghostGroup.position.set(tr.x, tr.y, tr.z);
+                ghostGroup.rotation.set(0, tr.rotY, 0);
+                if (ghostMeta) applyDeviceMountVisuals(activeType, ghostMeta, tr.mountMode);
             } else {
-                ghostMesh.visible = false;
+                ghostGroup.visible = false;
             }
             document.getElementById('hover-tooltip').classList.add('hidden');
+            renderer.domElement.style.cursor = tr.valid ? 'crosshair' : 'not-allowed';
             return;
         }
-        ghostMesh.visible = false;
+        ghostGroup.visible = false;
 
         if (e.pointerType !== 'mouse') return;
         const hits = raycaster.intersectObjects(devicesGroup.children, true);
         const tt = document.getElementById('hover-tooltip');
         if (hits.length && hits[0].object.userData.deviceType) {
+            const dev = appState.devices.find(d => d.id === hits[0].object.userData.deviceId);
             const spec = BOM_SPECS[hits[0].object.userData.deviceType];
             document.getElementById('tooltip-title').textContent = `${spec.icon} ${spec.short}`;
-            document.getElementById('tooltip-sub').textContent = appState.deleteMode ? 'Клик — удалить прибор' : 'Клик — 3D модель и состав';
+            document.getElementById('tooltip-sub').textContent = appState.deleteMode
+                ? 'ЛКМ — удалить прибор'
+                : (dev && !dev.fixed ? 'ЛКМ — 3D модель • ПКМ — перенести' : 'ЛКМ — 3D модель и состав');
             tt.style.left = (e.clientX + 14) + 'px';
             tt.style.top = (e.clientY + 14) + 'px';
             tt.classList.remove('hidden');
@@ -2993,6 +3618,7 @@
     function onMainPointerDown(e) {
         downPos.x = e.clientX;
         downPos.y = e.clientY;
+        downBtn = e.button;
     }
 
     function onMainPointerUp(e) {
@@ -3000,20 +3626,61 @@
         setPointerCoords(e);
         raycaster.setFromCamera(pointer, camera);
 
+        // ПКМ (button === 2)
+        if (downBtn === 2) {
+            if (appState.movingDeviceId) {
+                cancelMoveMode();
+                return;
+            }
+            if (appState.placeType || appState.deleteMode) {
+                setPlacementMode(null, false);
+                return;
+            }
+            const hits = raycaster.intersectObjects(devicesGroup.children, true);
+            if (hits.length && hits[0].object.userData.deviceId) {
+                startMovingDevice(hits[0].object.userData.deviceId);
+            }
+            return;
+        }
+
+        // ЛКМ в режиме переноса существующего прибора (сохраняем ID и связи!)
+        if (appState.movingDeviceId) {
+            const dev = appState.devices.find(d => d.id === appState.movingDeviceId);
+            if (dev) {
+                const tr = computePlacementTransform(dev.type);
+                if (tr.valid) {
+                    dev.x = tr.x; dev.y = tr.y; dev.z = tr.z;
+                    dev.rotY = tr.rotY;
+                    dev.mountMode = tr.mountMode;
+                    applyDeviceMountVisuals(dev.type, dev.meta, tr.mountMode);
+                    dev.group.position.set(tr.x, tr.y, tr.z);
+                    dev.group.rotation.set(0, tr.rotY, 0);
+                    dev.group.visible = true;
+                    appState.movingDeviceId = null;
+                    ghostGroup.visible = false;
+                    setPlacementMode(null, false);
+                    rebuild3DLinks();
+                    rebuild3DUtilities();
+                    addEdgeLog(`Перенесено: ${BOM_SPECS[dev.type].short}`);
+                }
+            }
+            return;
+        }
+
+        // ЛКМ в режиме добавления нового прибора
         if (appState.placeType) {
-            const hits = raycaster.intersectObject(placementPlane);
-            if (hits.length) {
-                const pt = hits[0].point;
-                const y = appState.placeType === 'lamp' ? 0.0 : 0.16;
-                const z = appState.placeType === 'fan' ? -4.32 : pt.z;
-                addDevice(appState.placeType, pt.x, y, z, false);
+            const tr = computePlacementTransform(appState.placeType);
+            if (tr.valid) {
+                addDevice(appState.placeType, tr.x, tr.y, tr.z, false, tr.mountMode, tr.rotY);
                 rebuild3DLinks();
+                rebuild3DUtilities();
                 updateDeviceCounters();
                 addEdgeLog(`Добавлено: ${BOM_SPECS[appState.placeType].short}`);
             }
             return;
         }
 
+        // Обычный ЛКМ по прибору
         const hits = raycaster.intersectObjects(devicesGroup.children, true);
         if (hits.length && hits[0].object.userData.deviceId) {
             const { deviceId, deviceType } = hits[0].object.userData;
@@ -3284,32 +3951,49 @@
         `;
     }
 
-    function setPlacementMode(placeType, deleteMode) {
+    function setPlacementMode(placeType, deleteMode, movingDev = null) {
+        if (!movingDev && appState.movingDeviceId) {
+            const prev = appState.devices.find(d => d.id === appState.movingDeviceId);
+            if (prev) prev.group.visible = true;
+            appState.movingDeviceId = null;
+        }
+
         appState.placeType = placeType;
         appState.deleteMode = deleteMode;
 
         const banner = document.getElementById('placement-banner');
-        if (placeType) {
+        if (movingDev) {
+            const sp = BOM_SPECS[movingDev.type];
+            document.getElementById('placement-banner-icon').textContent = '✥';
+            document.getElementById('placement-banner-title').textContent = `Перенос: ${sp.short}`;
+            document.getElementById('placement-banner-sub').textContent = 'ЛКМ — установить • ПКМ/Esc — отмена';
+            banner.classList.remove('hidden');
+        } else if (placeType) {
             const sp = BOM_SPECS[placeType];
             document.getElementById('placement-banner-icon').textContent = sp.icon;
             document.getElementById('placement-banner-title').textContent = `Установка: ${sp.short}`;
-            document.getElementById('placement-banner-sub').textContent = 'Нажмите внутри 3D-теплицы';
+            document.getElementById('placement-banner-sub').textContent =
+                placeType === 'fan' ? 'Наведите на стену/торец теплицы' :
+                placeType === 'lamp' ? 'Наведите под крышу теплицы' :
+                'Нажмите на пол или стену теплицы';
             banner.classList.remove('hidden');
+            rebuildGhostPreview(placeType);
         } else if (deleteMode) {
             document.getElementById('placement-banner-icon').textContent = '🗑️';
             document.getElementById('placement-banner-title').textContent = 'Режим удаления';
             document.getElementById('placement-banner-sub').textContent = 'Тапните по прибору в 3D';
             banner.classList.remove('hidden');
+            ghostGroup.visible = false;
         } else {
             banner.classList.add('hidden');
-            ghostMesh.visible = false;
+            ghostGroup.visible = false;
         }
 
         document.querySelectorAll('.place-btn').forEach(b => {
             const act = b.dataset.place === placeType;
             b.className = act
-                ? 'place-btn min-h-[42px] px-2.5 rounded-xl text-xs font-semibold bg-emerald-500/20 border border-emerald-500 text-emerald-300 text-left transition flex items-center gap-2' + (b.dataset.place === 'fan' ? ' col-span-2' : '')
-                : 'place-btn min-h-[42px] px-2.5 rounded-xl text-xs font-medium bg-slate-900 border border-slate-800 text-slate-200 text-left transition flex items-center gap-2' + (b.dataset.place === 'fan' ? ' col-span-2' : '');
+                ? 'place-btn min-h-[42px] px-2.5 rounded-xl text-xs font-semibold bg-emerald-500/20 border border-emerald-500 text-emerald-300 text-left transition flex items-center gap-2'
+                : 'place-btn min-h-[42px] px-2.5 rounded-xl text-xs font-medium bg-slate-900 border border-slate-800 text-slate-200 text-left transition flex items-center gap-2';
         });
 
         const delBtn = document.getElementById('btn-delete-mode');
@@ -3345,6 +4029,21 @@
         }
         document.getElementById('btn-links-desktop').addEventListener('click', toggleLinks);
         document.getElementById('btn-links-mobile').addEventListener('click', toggleLinks);
+
+        function toggleUtilities() {
+            appState.showUtilities = !appState.showUtilities;
+            utilitiesGroup.visible = appState.showUtilities;
+            const dBtn = document.getElementById('btn-utilities-desktop');
+            const mBtn = document.getElementById('btn-utilities-mobile');
+            dBtn.className = appState.showUtilities
+                ? 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-500/40 hover:bg-sky-500/30 transition whitespace-nowrap shrink-0'
+                : 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-400 border border-slate-700 hover:text-white transition whitespace-nowrap shrink-0';
+            mBtn.className = appState.showUtilities
+                ? 'h-8 px-2.5 rounded-full glass text-[11px] font-semibold text-sky-300 border-sky-500/45 flex items-center gap-1 shadow-lg whitespace-nowrap active:scale-95 transition'
+                : 'h-8 px-2.5 rounded-full glass text-[11px] font-medium text-slate-400 border-slate-700 flex items-center gap-1 shadow-lg whitespace-nowrap active:scale-95 transition';
+        }
+        document.getElementById('btn-utilities-desktop').addEventListener('click', toggleUtilities);
+        document.getElementById('btn-utilities-mobile').addEventListener('click', toggleUtilities);
 
         // Mobile Popovers ("Тесты ▾" and "?")
         const testsPop = document.getElementById('mobile-tests-popover');
@@ -3503,7 +4202,11 @@
         btnProtoExpand.addEventListener('click', () => setProtoExpanded(!appState.protoExpanded));
         protoBackdrop.addEventListener('click', () => setProtoExpanded(false));
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && appState.protoExpanded) setProtoExpanded(false);
+            if (e.key === 'Escape') {
+                if (appState.protoExpanded) setProtoExpanded(false);
+                if (appState.movingDeviceId) cancelMoveMode();
+                else if (appState.placeType || appState.deleteMode) setPlacementMode(null, false);
+            }
         });
 
         // Edge Code Presets & Upload

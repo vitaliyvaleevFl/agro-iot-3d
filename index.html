@@ -1282,7 +1282,7 @@
     let scene, camera, renderer, controls;
     let sunLight, hemiLight, houseWinMat, roofHatchPivot;
     let bedsGroup, devicesGroup, linksGroup, utilitiesGroup;
-    let placementPlane, ceilingPlane, wallColliders = [];
+    let placementPlane, ceilingPlane, wallColliders = [], houseWallColliders = [];
     let ghostGroup = null, ghostMeta = null, ghostState = { valid: false, x: 0, y: 0, z: 0, rotY: 0, mountMode: 'floor' };
     let waterParticles, heatParticles;
     let soilMaterials = [];
@@ -1381,6 +1381,7 @@
         controls.maxPolarAngle = Math.PI / 2 - 0.04;
         controls.minDistance = 4.5;
         controls.maxDistance = 36;
+        controls.screenSpacePanning = false;
 
         applyResponsiveCamera(container.clientWidth, container.clientHeight, true);
 
@@ -1601,6 +1602,22 @@
             tree.add(trunk, c1, c2, c3);
             house.add(tree);
         });
+        
+        // Коллайдеры стен дома для переноса базы LoRa по ПКМ
+        houseWallColliders = [];
+        const hColMat = new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide });
+        function addHouseWall(w, h, px, py, pz, rotY, normalVec) {
+            const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), hColMat);
+            m.position.set(px, py, pz);
+            m.rotation.y = rotY;
+            m.userData.wallNormal = normalVec.clone().normalize();
+            house.add(m);
+            houseWallColliders.push(m);
+        }
+        addHouseWall(4.8, 2.4, -2.14, 1.65,  0,    -Math.PI / 2, new THREE.Vector3(-1, 0, 0));
+        addHouseWall(4.8, 2.4,  2.14, 1.65,  0,     Math.PI / 2, new THREE.Vector3( 1, 0, 0));
+        addHouseWall(4.1, 2.4,  0,    1.65,  2.49,  0,           new THREE.Vector3( 0, 0, 1));
+        addHouseWall(4.1, 2.4,  0,    1.65, -2.49,  Math.PI,     new THREE.Vector3( 0, 0,-1));
 
         scene.add(house);
     }
@@ -1921,7 +1938,7 @@
         if (utilitiesGroup && appState.devices.length) rebuild3DUtilities();
     }
 
-    function buildSceneDeviceMesh(type) {
+    function buildSceneDeviceMesh(type, isGhost = false) {
         const g = new THREE.Group();
         const meta = {};
 
@@ -2110,18 +2127,23 @@
             meta.blades = blades;
 
         } else if (type === 'base') {
-            const box = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.46, 0.42), darkMetal);
+            const box = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.46, 0.28), darkMetal);
+            box.position.z = 0.14;
             const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.72, 8), blackABS);
-            ant.position.y = 0.56;
-            loraBaseLedMat = new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x10b981, emissiveIntensity: 1.4 });
-            const led = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), loraBaseLedMat);
-            led.position.set(-0.18, 0.08, 0);
-            loraAlarmRing = new THREE.Mesh(
+            ant.position.set(0.12, 0.56, 0.14);
+            const ledMat = new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x10b981, emissiveIntensity: 1.4 });
+            const led = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), ledMat);
+            led.position.set(0, 0.08, 0.30);
+            const ring = new THREE.Mesh(
                 new THREE.RingGeometry(0.22, 0.32, 24),
                 new THREE.MeshBasicMaterial({ color: 0xf43f5e, side: THREE.DoubleSide, transparent: true, opacity: 0 })
             );
-            loraAlarmRing.rotation.y = -Math.PI / 2; loraAlarmRing.position.set(-0.26, 0.15, 0);
-            g.add(box, ant, led, loraAlarmRing);
+            ring.position.set(0, 0.15, 0.34);
+            if (!isGhost) {
+                loraBaseLedMat = ledMat;
+                loraAlarmRing = ring;
+            }
+            g.add(box, ant, led, ring);
         }
 
         return { group: g, meta };
@@ -2159,7 +2181,7 @@
         ghostMeta = null;
         if (!type) { ghostGroup.visible = false; return; }
 
-        const { group, meta } = buildSceneDeviceMesh(type);
+        const { group, meta } = buildSceneDeviceMesh(type, true);
         // Убираем источники света из превью и заменяем материалы на полупрозрачный ghost-материал
         const toRemove = [];
         group.traverse(c => {
@@ -2192,7 +2214,7 @@
 
     function removeDeviceById(id) {
         const idx = appState.devices.findIndex(d => d.id === id);
-        if (idx === -1 || appState.devices[idx].fixed) return;
+        if (idx === -1 || appState.devices[idx].fixed || appState.devices[idx].type === 'base' || appState.devices[idx].type === 'controller') return;
         devicesGroup.remove(appState.devices[idx].group);
         appState.devices.splice(idx, 1);
         rebuild3DLinks();
@@ -2207,7 +2229,7 @@
         // Контроллер смонтирован на правой стене у входа (можно переносить по ПКМ)
         addDevice('controller',  2.72, 1.38,  3.15, false, 'wall', -Math.PI / 2);
         // Домашняя база LoRa на доме фермера (фиксирована)
-        addDevice('base',        8.12, 1.95, -1.55, true,  'wall', 0);
+        addDevice('base',        8.16, 1.95, -1.55, false, 'wall', -Math.PI / 2);
 
         addDevice('heater',     -2.45, 0.16, -1.80, false, 'floor', 0);
         addDevice('heater',     -2.45, 0.16,  1.80, false, 'floor', 0);
@@ -3242,6 +3264,7 @@
     let histAccum = 0;
     let edgeAccum = 0;
     function stepSimulation(dt) {
+        if (appState.simSpeed === 0) return;
         const simDeltaMin = dt * 2.2 * appState.simSpeed;
         appState.simMinutes = (appState.simMinutes + simDeltaMin) % 1440;
         const hour = appState.simMinutes / 60;
@@ -3484,6 +3507,24 @@
 
     // Вычисляет позицию, ориентацию по нормали и режим крепления (wall / floor / ceiling)
     function computePlacementTransform(type) {
+        if (type === 'base') {
+            const hits = raycaster.intersectObjects(houseWallColliders, false);
+            if (hits.length) {
+                const hit = hits[0];
+                const normal = hit.object.userData.wallNormal;
+                const yaw = Math.atan2(normal.x, normal.z);
+                return {
+                    valid: true,
+                    x: hit.point.x + normal.x * 0.02,
+                    y: THREE.MathUtils.clamp(hit.point.y, 0.85, 2.55),
+                    z: hit.point.z + normal.z * 0.02,
+                    rotY: yaw,
+                    mountMode: 'wall'
+                };
+            }
+            return { valid: false };
+        }
+
         const canWall = (type === 'fan' || type === 'controller' || type === 'sht40');
         const onlyWall = (type === 'fan');
         const onlyCeiling = (type === 'lamp');
@@ -3528,12 +3569,15 @@
         const floorHits = raycaster.intersectObject(placementPlane);
         if (floorHits.length) {
             const pt = floorHits[0].point;
+            const clampedX = THREE.MathUtils.clamp(pt.x, -2.45, 2.45);
+            const clampedZ = THREE.MathUtils.clamp(pt.z, -4.0, 4.0);
+            const autoRotY = (type === 'heater' && clampedX > 0) ? Math.PI : 0;
             return {
                 valid: true,
-                x: THREE.MathUtils.clamp(pt.x, -2.45, 2.45),
+                x: clampedX,
                 y: 0.16,
-                z: THREE.MathUtils.clamp(pt.z, -4.0, 4.0),
-                rotY: 0,
+                z: clampedZ,
+                rotY: autoRotY,
                 mountMode: 'floor'
             };
         }
@@ -4007,10 +4051,22 @@
             btn.addEventListener('click', () => switchTab(btn.dataset.tab));
         });
 
+        const SIM_SPEEDS = [1, 2, 5, 15, 30, 0];
         function toggleSpeed() {
-            appState.simSpeed = appState.simSpeed === 1 ? 5 : 1;
-            document.getElementById('btn-speed-desktop').textContent = appState.simSpeed + 'x';
-            document.getElementById('btn-speed-mobile').textContent = appState.simSpeed + 'x';
+            const idx = SIM_SPEEDS.indexOf(appState.simSpeed);
+            appState.simSpeed = SIM_SPEEDS[(idx + 1) % SIM_SPEEDS.length];
+            const paused = appState.simSpeed === 0;
+            const label = paused ? '⏸ Пауза' : appState.simSpeed + 'x';
+            const dBtn = document.getElementById('btn-speed-desktop');
+            const mBtn = document.getElementById('btn-speed-mobile');
+            dBtn.textContent = label;
+            mBtn.textContent = label;
+            dBtn.className = paused
+                ? 'ml-1 px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/45 font-mono text-[10px] hover:bg-amber-500/30 transition'
+                : 'ml-1 px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 font-mono text-[10px] hover:bg-emerald-500/25 transition';
+            mBtn.className = paused
+                ? 'px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/45 font-mono text-[11px] font-semibold whitespace-nowrap'
+                : 'px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-mono text-[11px] font-semibold whitespace-nowrap';
         }
         document.getElementById('btn-speed-desktop').addEventListener('click', toggleSpeed);
         document.getElementById('btn-speed-mobile').addEventListener('click', toggleSpeed);

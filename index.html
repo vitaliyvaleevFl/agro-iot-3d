@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgroNode IP65 — Автономный комплекс управления микроклиматом теплиц</title>
+    <meta name="description" content="Автономный контроллер микроклимата теплиц AgroNode IP65 на базе граничных вычислений (Edge). Работает без интернета и подписок, расчёт VPD и точки росы, ИБП, LoRa 868 МГц / 4G Cat.1.">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        body {
+            background-color: #0b1120;
+            color: #e2e8f0;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        }
+        .bg-grid {
+            background-image:
+                linear-gradient(to right, rgba(30, 41, 59, 0.45) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(30, 41, 59, 0.45) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+        .glass-card {
+            background: rgba(15, 23, 42, 0.78);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(148, 163, 184, 0.16);
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+    <!-- ================= НАВИГАЦИЯ ================= -->
+    <header class="sticky top-0 z-50 bg-[#0b1120]/90 backdrop-blur-md border-b border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <!-- Логотип -->
+            <a href="#" class="flex items-center gap-2.5 shrink-0">
+                <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-lg shadow-emerald-950/60">
+                    <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+                    </svg>
+                </div>
+                <span class="text-base font-bold tracking-tight text-white">
+                    AgroNode <span class="text-emerald-400">IP65</span>
+                </span>
+            </a>
+
+            <!-- Ссылки разделов -->
+            <nav class="hidden md:flex items-center gap-6 text-sm text-slate-300">
+                <a href="#problem" class="hover:text-emerald-400 transition">Зачем это нужно</a>
+                <a href="#simulator" class="hover:text-emerald-400 transition font-medium text-emerald-300">3D-симулятор</a>
+                <a href="#architecture" class="hover:text-emerald-400 transition">Архитектура</a>
+                <a href="#pricing" class="hover:text-emerald-400 transition">Комплектации</a>
+                <a href="#roadmap" class="hover:text-emerald-400 transition">Этапы</a>
+            </nav>
+
+            <!-- Кнопка -->
+            <div class="flex items-center gap-2.5">
+                <a href="simulator.html" target="_blank" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-950/60 transition whitespace-nowrap">
+                    Открыть 3D ↗
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- ================= HERO-БЛОК ================= -->
+    <section class="relative overflow-hidden bg-grid border-b border-slate-800/80">
+        <div class="absolute inset-0 bg-gradient-to-b from-emerald-950/20 via-[#0b1120]/85 to-[#0b1120] pointer-events-none"></div>
+
+        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 lg:py-24">
+            <div class="max-w-3xl">
+                <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-medium mb-6">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span>Edge Agro-IoT • Работает без интернета и подписок</span>
+                </div>
+
+                <h1 class="text-3xl sm:text-5xl lg:text-[54px] font-extrabold tracking-tight text-white leading-[1.12]">
+                    Автономный контроль микроклимата теплиц <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-300">AgroNode IP65</span>
+                </h1>
+
+                <p class="mt-5 text-base sm:text-lg text-slate-300 leading-relaxed max-w-2xl">
+                    Защищает урожай ЛПХ, питомников и малых КФХ от ночных заморозков, перегрева, конденсата и обрыва сети 220В. Все алгоритмы расчёта <span class="text-white font-medium">VPD</span>, <span class="text-white font-medium">точки росы</span> и управление оборудованием работают локально внутри контроллера.
+                </p>
+
+                <!-- Кнопки действий -->
+                <div class="mt-8 flex flex-wrap items-center gap-3.5">
+                    <a href="#simulator" class="px-6 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm sm:text-base shadow-xl shadow-emerald-950/70 transition flex items-center gap-2">
+                        <span>Протестировать 3D-двойник</span>
+                        <span>↓</span>
+                    </a>
+                    <a href="#architecture" class="px-6 py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 font-semibold text-sm sm:text-base transition">
+                        Технические характеристики
+                    </a>
+                </div>
+
+                <!-- Ключевые метрики -->
+                <div class="mt-12 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+                    <div class="glass-card rounded-2xl p-3.5 sm:p-4">
+                        <div class="text-xs text-slate-400">Цена одной аварии</div>
+                        <div class="text-lg sm:text-xl font-mono font-bold text-rose-400 mt-1">100–300 тыс. ₽</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">потеря рассады/урожая</div>
+                    </div>
+                    <div class="glass-card rounded-2xl p-3.5 sm:p-4">
+                        <div class="text-xs text-slate-400">Резерв питания</div>
+                        <div class="text-lg sm:text-xl font-mono font-bold text-emerald-400 mt-1">12–24 часа</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">встроенный ИБП 2×18650</div>
+                    </div>
+                    <div class="glass-card rounded-2xl p-3.5 sm:p-4">
+                        <div class="text-xs text-slate-400">Дальность LoRa</div>
+                        <div class="text-lg sm:text-xl font-mono font-bold text-cyan-300 mt-1">1–3 км</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">868 МГц без интернета</div>
+                    </div>
+                    <div class="glass-card rounded-2xl p-3.5 sm:p-4">
+                        <div class="text-xs text-slate-400">Абонплата</div>
+                        <div class="text-lg sm:text-xl font-mono font-bold text-white mt-1">0 ₽ / мес</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">локальный Wi-Fi + PWA</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= ПРОБЛЕМА И РЕШЕНИЕ ================= -->
+    <section id="problem" class="py-16 sm:py-20 border-b border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="max-w-2xl">
+                <span class="text-xs font-mono uppercase tracking-wider text-emerald-400 font-semibold">Почему существующие решения не подходят</span>
+                <h2 class="mt-2 text-2xl sm:text-3xl font-bold text-white">Между «умной розеткой» и промышленным шкафом</h2>
+                <p class="mt-3 text-slate-400 text-sm sm:text-base">
+                    Для частных хозяйств и фермеров, выращивающих на продажу, ошибка климата ночью стоит сотен тысяч рублей. Обычные бытовые и промышленные решения не закрывают эту задачу.
+                </p>
+            </div>
+
+            <div class="mt-10 grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Карточка 1 -->
+                <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-6">
+                    <div class="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-lg mb-4">☁️</div>
+                    <h3 class="text-base font-bold text-white">Бытовые Wi-Fi реле (Tuya / Sonoff)</h3>
+                    <ul class="mt-3 space-y-2 text-sm text-slate-400">
+                        <li>• Зависят от роутера и зарубежных облаков — при обрыве интернета сценарии останавливаются.</li>
+                        <li>• Не считают точку росы и VPD, не защищены от 95% влажности и конденсата в теплице.</li>
+                        <li>• Нет встроенного резервного питания и оповещения при отключении 220В.</li>
+                    </ul>
+                </div>
+
+                <!-- Карточка 2 -->
+                <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-6">
+                    <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-lg mb-4">🏭</div>
+                    <h3 class="text-base font-bold text-white">Промышленная автоматика (ПЛК)</h3>
+                    <ul class="mt-3 space-y-2 text-sm text-slate-400">
+                        <li>• Стоимость сборки шкафа и пусконаладки начинается от 120–250 тыс. ₽.</li>
+                        <li>• Требует программирования инженером АСУ ТП под каждую задачу.</li>
+                        <li>• Избыточна и неокупаема для теплиц площадью 30–300 м².</li>
+                    </ul>
+                </div>
+
+                <!-- Карточка 3 (AgroNode) -->
+                <div class="bg-gradient-to-b from-emerald-950/40 to-slate-900/90 border border-emerald-500/40 rounded-2xl p-6 shadow-xl shadow-emerald-950/30">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-lg mb-4">🛡️</div>
+                    <h3 class="text-base font-bold text-emerald-300">Решение AgroNode IP65</h3>
+                    <ul class="mt-3 space-y-2 text-sm text-slate-200">
+                        <li>• <strong>Offline-first:</strong> встроенный веб-сервер и логика на ESP32-S3 работают автономно.</li>
+                        <li>• <strong>Агро-алгоритмы:</strong> автоматический расчёт VPD, точки росы и защита от конденсата.</li>
+                        <li>• <strong>Готов из коробки:</strong> корпус IP65, защитный лак, ИБП и выбор связи (LoRa или 4G).</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= ИНТЕРАКТИВНЫЙ 3D-СИМУЛЯТОР ================= -->
+    <section id="simulator" class="py-16 sm:py-20 bg-[#080d18] border-b border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+                <div>
+                    <span class="text-xs font-mono uppercase tracking-wider text-emerald-400 font-semibold">Интерактивная демонстрация</span>
+                    <h2 class="mt-1.5 text-2xl sm:text-3xl font-bold text-white">3D цифровой двойник теплицы и оборудования</h2>
+                    <p class="mt-2 text-sm text-slate-400 max-w-2xl">
+                        Протестируйте работу контроллера прямо в браузере: запустите стресс-тесты («Заморозок -10°C», «Жара +38°C», «Обрыв 220В»), переключите культуры или разберите 3D-корпуса приборов во вкладке «Устройство».
+                    </p>
+                </div>
+
+                <a href="simulator.html" target="_blank" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 text-xs sm:text-sm font-semibold transition shrink-0">
+                    <span>⤢</span>
+                    <span>Развернуть симулятор на весь экран</span>
+                </a>
+            </div>
+
+            <!-- Быстрые подсказки -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-4 text-xs">
+                <div class="bg-slate-900/90 border border-slate-800 rounded-xl px-3.5 py-2.5 flex items-center gap-2.5">
+                    <span class="text-base">❄️</span>
+                    <span class="text-slate-300">Нажмите <strong class="text-sky-300">«Заморозок»</strong> или <strong class="text-rose-300">«Обрыв 220В»</strong> в верхней панели симулятора</span>
+                </div>
+                <div class="bg-slate-900/90 border border-slate-800 rounded-xl px-3.5 py-2.5 flex items-center gap-2.5">
+                    <span class="text-base">💥</span>
+                    <span class="text-slate-300">Во вкладке <strong class="text-emerald-300">«Устройство»</strong> можно разобрать 3D-корпуса всех 8 узлов</span>
+                </div>
+                <div class="bg-slate-900/90 border border-slate-800 rounded-xl px-3.5 py-2.5 flex items-center gap-2.5">
+                    <span class="text-base">💻</span>
+                    <span class="text-slate-300">Во вкладке <strong class="text-amber-300">«Код Edge»</strong> доступен живой редактор алгоритмов ESP32-S3</span>
+                </div>
+            </div>
+
+            <!-- Контейнер iframe с 3D-симулятором -->
+            <div class="relative w-full h-[640px] sm:h-[740px] lg:h-[800px] rounded-2xl overflow-hidden border border-slate-700/80 shadow-2xl shadow-black/80 bg-[#0b1120]">
+                <iframe
+                    src="simulator.html"
+                    title="3D Цифровой Двойник AgroNode IP65"
+                    class="w-full h-full border-0"
+                    loading="lazy"
+                    allowfullscreen>
+                </iframe>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= АРХИТЕКТУРА И ЖЕЛЕЗО ================= -->
+    <section id="architecture" class="py-16 sm:py-20 border-b border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="max-w-2xl">
+                <span class="text-xs font-mono uppercase tracking-wider text-emerald-400 font-semibold">Аппаратно-программная платформа</span>
+                <h2 class="mt-2 text-2xl sm:text-3xl font-bold text-white">3 уровня связи и промышленная защита на одной плате</h2>
+                <p class="mt-3 text-sm sm:text-base text-slate-400">
+                    Единая печатная плата в герметичном корпусе IP65 с влагозащитным лакированием, OLED-дисплеем и энкодером на крышке.
+                </p>
+            </div>
+
+            <div class="mt-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Уровень 1 -->
+                <div class="glass-card rounded-2xl p-6 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-mono px-2.5 py-1 rounded-lg bg-violet-500/15 text-violet-300 border border-violet-500/30">Уровень 1 • В базе</span>
+                        <span class="text-xl">📶</span>
+                    </div>
+                    <h3 class="text-lg font-bold text-white">Локальный Wi-Fi AP/STA + PWA</h3>
+                    <p class="text-sm text-slate-400 leading-relaxed">
+                        Контроллер поднимает собственную точку доступа с Captive Portal. Настройка порогов, графики архива и ручное управление доступны со смартфона без интернета через внешнюю антенну IPEX.
+                    </p>
+                </div>
+
+                <!-- Уровень 2 -->
+                <div class="glass-card rounded-2xl p-6 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-mono px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Уровень 2 • Модульный слот</span>
+                        <span class="text-xl">📡</span>
+                    </div>
+                    <h3 class="text-lg font-bold text-white">LoRa 868 МГц или 4G Cat.1</h3>
+                    <p class="text-sm text-slate-400 leading-relaxed">
+                        На выбор под условия участка: радиоканал <strong>LoRa SX1262</strong> (1–3 км до домашней базы со звуковой сиреной без абонплаты) или модем <strong>4G Cat.1</strong> для SMS и дозвона при аварии.
+                    </p>
+                </div>
+
+                <!-- Уровень 3 -->
+                <div class="glass-card rounded-2xl p-6 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-mono px-2.5 py-1 rounded-lg bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">Уровень 3 • Масштабирование</span>
+                        <span class="text-xl">🔌</span>
+                    </div>
+                    <h3 class="text-lg font-bold text-white">Шина RS-485 / Modbus RTU</h3>
+                    <p class="text-sm text-slate-400 leading-relaxed">
+                        Задел под коммерческие КФХ и сити-фермы: подключение промышленных датчиков CO₂, EC/pH раствора, метеостанций и внешних блоков силовых реле.
+                    </p>
+                </div>
+
+                <!-- Ядро и реле -->
+                <div class="glass-card rounded-2xl p-6 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-mono px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30">Управление нагрузкой</span>
+                        <span class="text-xl">⚡</span>
+                    </div>
+                    <h3 class="text-lg font-bold text-white">ESP32-S3 + 4 канала 10А</h3>
+                    <p class="text-sm text-slate-400 leading-relaxed">
+                        Независимое управление обогревом, капельным поливом (клапан 12В работает даже от ИБП), вытяжной вентиляцией / приводом форточки и фитоосвещением.
+                    </p>
+                </div>
+
+                <!-- Датчики -->
+                <div class="glass-card rounded-2xl p-6 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-mono px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-500/30">Сенсорика</span>
+                        <span class="text-xl">🌡️</span>
+                    </div>
+                    <h3 class="text-lg font-bold text-white">SHT40 PTFE + Почва IP68</h3>
+                    <p class="text-sm text-slate-400 leading-relaxed">
+                        Цифровой датчик воздуха SHT31/SHT40 в гидрофобном PTFE-фильтре от конденсата + коррозионностойкий ёмкостный датчик влажности грунта и герметичный щуп DS18B20.
+                    </p>
+                </div>
+
+                <!-- Защита и ИБП -->
+                <div class="glass-card rounded-2xl p-6 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-mono px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30">Отказоустойчивость</span>
+                        <span class="text-xl">🔋</span>
+                    </div>
+                    <h3 class="text-lg font-bold text-white">Корпус IP65 + ИБП 2×18650</h3>
+                    <p class="text-sm text-slate-400 leading-relaxed">
+                        Гермовводы PG7/PG9, силиконовый уплотнитель, защитный лак печатной платы и встроенный бесперебойник на 12–24 часа работы с мгновенной отправкой тревоги об обрыве 220В.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= КОМПЛЕКТАЦИИ И СТОИМОСТЬ ================= -->
+    <section id="pricing" class="py-16 sm:py-20 bg-[#080d18] border-b border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="max-w-2xl">
+                <span class="text-xs font-mono uppercase tracking-wider text-emerald-400 font-semibold">Продуктовая линейка</span>
+                <h2 class="mt-2 text-2xl sm:text-3xl font-bold text-white">Комплектации под задачи хозяйства</h2>
+                <p class="mt-3 text-sm sm:text-base text-slate-400">
+                    Ориентировочная стоимость серийных комплектов (без ежемесячных платежей и привязки к облаку).
+                </p>
+            </div>
+
+            <div class="mt-10 grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Комплектация 1 -->
+                <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 flex flex-col justify-between">
+                    <div>
+                        <div class="text-xs font-mono text-slate-400">БАЗОВАЯ ВЕРСИЯ (OFFLINE)</div>
+                        <h3 class="text-xl font-bold text-white mt-1">AgroNode IP65 Start</h3>
+                        <div class="mt-4 flex items-baseline gap-1.5">
+                            <span class="text-3xl font-mono font-extrabold text-white">~25 000 ₽</span>
+                            <span class="text-xs text-slate-400">за комплект</span>
+                        </div>
+                        <p class="mt-3 text-sm text-slate-400">Для приусадебных теплиц и ЛПХ рядом с домом.</p>
+                        <ul class="mt-5 space-y-2.5 text-sm text-slate-300 border-t border-slate-800 pt-5">
+                            <li>✓ Контроллер ESP32-S3 IP65 с OLED и энкодером</li>
+                            <li>✓ 4 реле 10А + встроенный ИБП (12–24 ч)</li>
+                            <li>✓ Локальный Wi-Fi интерфейс (без интернета)</li>
+                            <li>✓ Датчик воздуха SHT40 (PTFE) + датчик почвы</li>
+                        </ul>
+                    </div>
+                    <a href="#contact" class="mt-6 w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-semibold text-sm text-center transition">
+                        Запросить тестирование
+                    </a>
+                </div>
+
+                <!-- Комплектация 2 (Основная) -->
+                <div class="bg-gradient-to-b from-emerald-950/45 to-slate-900 border-2 border-emerald-500/60 rounded-2xl p-6 flex flex-col justify-between relative shadow-2xl shadow-emerald-950/40">
+                    <div class="absolute -top-3 right-5 px-3 py-0.5 rounded-full bg-emerald-500 text-slate-950 text-[11px] font-bold uppercase">
+                        Рекомендуемый
+                    </div>
+                    <div>
+                        <div class="text-xs font-mono text-emerald-300">С АВАРИЙНЫМ ОПОВЕЩЕНИЕМ</div>
+                        <h3 class="text-xl font-bold text-white mt-1">AgroNode IP65 Pro (LoRa / 4G)</h3>
+                        <div class="mt-4 flex items-baseline gap-1.5">
+                            <span class="text-3xl font-mono font-extrabold text-emerald-300">29 000–30 000 ₽</span>
+                        </div>
+                        <p class="mt-3 text-sm text-slate-300">Для коммерческих теплиц с рассадой, ягодой и зеленью.</p>
+                        <ul class="mt-5 space-y-2.5 text-sm text-slate-200 border-t border-slate-800 pt-5">
+                            <li>✓ Всё из комплектации Start</li>
+                            <li>✓ Модуль <strong>LoRa 868 МГц + домашняя база с сиреной</strong> ИЛИ модем <strong>4G Cat.1</strong> (SMS/дозвон)</li>
+                            <li>✓ Мгновенная тревога при обрыве 220В, заморозке или перегреве</li>
+                            <li>✓ Шина RS-485 для подключения доп. датчиков</li>
+                        </ul>
+                    </div>
+                    <a href="#contact" class="mt-6 w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm text-center shadow-lg shadow-emerald-950/60 transition">
+                        Участвовать в пилотном тесте
+                    </a>
+                </div>
+
+                <!-- Комплектация 3 -->
+                <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 flex flex-col justify-between">
+                    <div>
+                        <div class="text-xs font-mono text-cyan-300">ДЛЯ КФХ И СИТИ-ФЕРМ</div>
+                        <h3 class="text-xl font-bold text-white mt-1">AgroNode Multi-Farm</h3>
+                        <div class="mt-4 flex items-baseline gap-1.5">
+                            <span class="text-3xl font-mono font-extrabold text-white">Индивидуально</span>
+                        </div>
+                        <p class="mt-3 text-sm text-slate-400">Единая сеть на несколько теплиц и промышленных датчиков.</p>
+                        <ul class="mt-5 space-y-2.5 text-sm text-slate-300 border-t border-slate-800 pt-5">
+                            <li>✓ До 10 теплиц по радиоканалу LoRa на 1 базу</li>
+                            <li>✓ Промышленные датчики CO₂, EC/pH по Modbus RTU</li>
+                            <li>✓ Внешние силовые блоки расширения реле</li>
+                            <li>✓ Подбор конфигурации под культуру и площадь</li>
+                        </ul>
+                    </div>
+                    <a href="#contact" class="mt-6 w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-semibold text-sm text-center transition">
+                        Обсудить задачу хозяйства
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= ДОРОЖНАЯ КАРТА ================= -->
+    <section id="roadmap" class="py-16 sm:py-20 border-b border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="max-w-2xl">
+                <span class="text-xs font-mono uppercase tracking-wider text-emerald-400 font-semibold">Статус проекта</span>
+                <h2 class="mt-2 text-2xl sm:text-3xl font-bold text-white">Дорожная карта разработки</h2>
+            </div>
+
+            <div class="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                <div class="glass-card rounded-2xl p-5 border-emerald-500/40">
+                    <div class="text-xs font-mono text-emerald-400 font-semibold">ЭТАП 1 • ВЫПОЛНЕНО</div>
+                    <h3 class="text-base font-bold text-white mt-1.5">Архитектура и 3D-двойник</h3>
+                    <p class="text-xs text-slate-400 mt-2 leading-relaxed">
+                        Спроектирована 3-уровневая схема связи, алгоритмы расчёта VPD/точки росы и интерактивный 3D-симулятор теплицы и узлов.
+                    </p>
+                </div>
+
+                <div class="glass-card rounded-2xl p-5 border-amber-500/40">
+                    <div class="text-xs font-mono text-amber-300 font-semibold">ЭТАП 2 • В РАБОТЕ</div>
+                    <h3 class="text-base font-bold text-white mt-1.5">Аппаратный макет и PWA</h3>
+                    <p class="text-xs text-slate-400 mt-2 leading-relaxed">
+                        Сборка стенда на ESP32-S3 с датчиками SHT40, почвы, OLED-экраном, энкодером и отладка встроенного локального веб-интерфейса.
+                    </p>
+                </div>
+
+                <div class="glass-card rounded-2xl p-5">
+                    <div class="text-xs font-mono text-slate-400 font-semibold">ЭТАП 3 • 2027</div>
+                    <h3 class="text-base font-bold text-white mt-1.5">Опытный образец и Роспатент</h3>
+                    <p class="text-xs text-slate-400 mt-2 leading-relaxed">
+                        Разводка собственной печатной платы, сборка в корпусе IP65 с ИБП, регистрация программы для ЭВМ и полевые испытания в теплицах ЛПХ/КФХ.
+                    </p>
+                </div>
+
+                <div class="glass-card rounded-2xl p-5">
+                    <div class="text-xs font-mono text-slate-400 font-semibold">ЭТАП 4 • 2027–2028</div>
+                    <h3 class="text-base font-bold text-white mt-1.5">Мелкосерийный выпуск</h3>
+                    <p class="text-xs text-slate-400 mt-2 leading-relaxed">
+                        Запуск первой коммерческой партии, оформление декларации соответствия и масштабирование на малые КФХ и сити-фермы.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= КОНТАКТЫ И ПОДВАЛ ================= -->
+    <footer id="contact" class="py-12 sm:py-16 bg-[#070b14]">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-start pb-10 border-b border-slate-800/80">
+                <div>
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center">
+                            <span class="text-white text-xs font-bold">A</span>
+                        </div>
+                        <span class="text-base font-bold text-white">AgroNode <span class="text-emerald-400">IP65</span></span>
+                    </div>
+                    <p class="mt-3 text-sm text-slate-400 max-w-md leading-relaxed">
+                        Автономный аппаратно-программный комплекс управления микроклиматом теплиц на базе граничных вычислений (Edge Computing).
+                    </p>
+                    <div class="mt-4 text-xs text-slate-500">
+                        Регион разработки: г. Ярославль, Россия
+                    </div>
+                </div>
+
+                <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-3">
+                    <h3 class="text-sm font-bold text-white">Связаться с командой проекта</h3>
+                    <p class="text-xs text-slate-400">
+                        Если вы владелец теплицы (ЛПХ / КФХ) и хотите протестировать опытный образец или обсудить внедрение — напишите нам:
+                    </p>
+                    <div class="flex flex-wrap gap-3 pt-1 text-xs font-mono">
+                        <a href="https://github.com/vitaliyvaleevfl/agro-iot-3d" target="_blank" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+                            GitHub проекта ↗
+                        </a>
+                        <a href="simulator.html" target="_blank" class="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 transition">
+                            3D-симулятор ↗
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!--
+            =========================================================================
+            БЛОК ПОДДЕРЖКИ ФСИ (Включить после подписания договора по гранту)
+            Согласно Положению конкурса «Студенческий стартап», после получения гранта
+            на главной странице размещаются логотипы Фонда содействия инновациям,
+            Платформы университетского технологического предпринимательства и фраза:
+            «Проект создан при поддержке Федерального государственного бюджетного
+            учреждения «Фонд содействия развитию малых форм предприятий в научно-технической
+            сфере в рамках программы «Студенческий стартап» федерального проекта
+            «Платформа университетского технологического предпринимательства»».
+            =========================================================================
+            -->
+
+            <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+                <div>© 2026–2027 AgroNode IP65. Все права защищены.</div>
+                <div>Offline-first • Edge Computing • Agro-IoT</div>
+            </div>
+        </div>
+    </footer>
+
+</body>
+</html>

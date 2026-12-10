@@ -8,21 +8,23 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
     <style>
         :root {
-            --bg: #0b1017;
-            --surface: #111824;
-            --surface-2: #162030;
-            --line: #233044;
-            --text: #e6edf3;
-            --muted: #8d99a8;
-            --green: #22c55e;
-            --green-dim: rgba(34, 197, 94, 0.12);
-            --green-line: rgba(34, 197, 94, 0.35);
-            --amber: #f59e0b;
-            --red: #ef4444;
+            --bg: #090e17;
+            --bg-elev: #0f1726;
+            --card: #121c2e;
+            --card-hover: #172338;
+            --border: rgba(148, 163, 184, 0.16);
+            --border-strong: rgba(16, 185, 129, 0.45);
+            --text: #f1f5f9;
+            --muted: #94a3b8;
+            --emerald: #10b981;
+            --emerald-bright: #34d399;
+            --cyan: #22d3ee;
+            --amber: #fbbf24;
+            --rose: #fb7185;
         }
 
         *, *::before, *::after { box-sizing: border-box; }
@@ -35,58 +37,74 @@
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
             font-size: 15px;
             line-height: 1.6;
-            overflow-x: hidden;
+            overflow-x: clip;
         }
 
         a { color: inherit; text-decoration: none; }
+        button { font-family: inherit; cursor: pointer; }
         .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
 
-        .wrap {
+        .container {
             width: 100%;
-            max-width: 1240px;
+            max-width: 1260px;
             margin: 0 auto;
             padding: 0 clamp(14px, 3vw, 32px);
         }
 
+        /* Subtle top spotlight */
+        .hero-glow {
+            background:
+                radial-gradient(ellipse 65% 45% at 75% 15%, rgba(16, 185, 129, 0.14), transparent 70%),
+                radial-gradient(ellipse 50% 40% at 15% 20%, rgba(34, 211, 238, 0.08), transparent 70%),
+                var(--bg);
+        }
+
         /* Header */
-        .header {
+        .topbar {
             position: sticky;
             top: 0;
             z-index: 50;
-            background: rgba(11, 16, 23, 0.9);
-            backdrop-filter: blur(10px);
-            border-bottom: 1px solid var(--line);
+            background: rgba(9, 14, 23, 0.86);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
         }
-        .header-inner {
-            min-height: 58px;
+        .topbar-inner {
+            height: 60px;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 12px;
+            gap: 14px;
         }
-        .logo {
+        .brand {
             display: inline-flex;
             align-items: center;
-            gap: 9px;
+            gap: 10px;
             font-weight: 700;
             font-size: 15px;
             white-space: nowrap;
         }
-        .logo-sq {
-            width: 9px;
-            height: 9px;
-            background: var(--green);
-            border-radius: 2px;
+        .brand-badge {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #10b981, #047857);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 13px;
+            color: #fff;
         }
         .nav {
             display: flex;
             align-items: center;
-            gap: 22px;
-            font-size: 13px;
+            gap: 24px;
+            font-size: 13.5px;
             color: var(--muted);
         }
         .nav a:hover { color: var(--text); }
-        @media (max-width: 820px) {
+        @media (max-width: 860px) {
             .nav { display: none; }
         }
 
@@ -94,237 +112,394 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 7px;
-            min-height: 38px;
-            padding: 8px 14px;
-            border-radius: 7px;
-            font-size: 13px;
+            gap: 8px;
+            min-height: 40px;
+            padding: 9px 16px;
+            border-radius: 10px;
+            font-size: 13.5px;
             font-weight: 600;
-            border: 1px solid var(--line);
-            background: var(--surface-2);
+            border: 1px solid var(--border);
+            background: var(--card);
             color: var(--text);
             white-space: nowrap;
-            transition: background 0.15s, border-color 0.15s;
+            transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
         }
-        .btn:hover { background: #1e2b40; border-color: #364966; }
-        .btn-green {
-            background: var(--green);
-            border-color: var(--green);
-            color: #051109;
+        .btn:hover { background: var(--card-hover); border-color: rgba(148, 163, 184, 0.35); }
+        .btn:active { transform: scale(0.98); }
+        .btn-primary {
+            background: linear-gradient(135deg, #10b981, #059669);
+            border-color: rgba(52, 211, 153, 0.5);
+            color: #03130b;
+            box-shadow: 0 10px 25px -10px rgba(16, 185, 129, 0.65);
         }
-        .btn-green:hover { background: #2fd46b; border-color: #2fd46b; }
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #34d399, #10b981);
+            color: #021009;
+        }
 
         /* Hero */
         .hero {
-            padding: clamp(32px, 5vw, 64px) 0 clamp(28px, 4vw, 48px);
-            border-bottom: 1px solid var(--line);
+            padding: clamp(36px, 6vw, 72px) 0 clamp(32px, 5vw, 56px);
+            border-bottom: 1px solid var(--border);
         }
-        .kicker {
-            font-size: 11.5px;
-            color: var(--green);
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-            margin-bottom: 10px;
+        .hero-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.95fr);
+            gap: clamp(24px, 4vw, 48px);
+            align-items: center;
         }
-        h1 {
-            margin: 0;
-            font-size: clamp(26px, 4vw, 44px);
-            line-height: 1.14;
-            letter-spacing: -0.025em;
-            max-width: 22ch;
-        }
-        .hero-sub {
-            margin-top: 14px;
-            font-size: clamp(14px, 1.4vw, 16px);
-            color: #b7c2d0;
-            max-width: 64ch;
-        }
-        .hero-cta {
-            margin-top: 22px;
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
+        @media (max-width: 960px) {
+            .hero-layout { grid-template-columns: 1fr; }
         }
 
-        .metrics {
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 12px;
+            border-radius: 999px;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            color: var(--emerald-bright);
+            font-size: 12px;
+            font-weight: 500;
+            margin-bottom: 14px;
+        }
+        .dot-live {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--emerald-bright);
+            box-shadow: 0 0 10px var(--emerald-bright);
+        }
+
+        h1 {
+            margin: 0;
+            font-size: clamp(28px, 4.3vw, 46px);
+            line-height: 1.12;
+            letter-spacing: -0.025em;
+            font-weight: 800;
+        }
+        .hero-desc {
+            margin-top: 16px;
+            font-size: clamp(14.5px, 1.45vw, 16.5px);
+            color: #cbd5e1;
+            max-width: 58ch;
+        }
+        .hero-actions {
+            margin-top: 24px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        /* Pipeline visual on right side of Hero */
+        .pipeline {
+            background: linear-gradient(180deg, rgba(18, 28, 46, 0.95), rgba(11, 17, 29, 0.95));
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: clamp(16px, 2.5vw, 24px);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .pipe-node {
+            background: rgba(9, 14, 23, 0.75);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 13px 15px;
+        }
+        .pipe-node.core {
+            border-color: var(--border-strong);
+            background: rgba(16, 185, 129, 0.08);
+        }
+        .pipe-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 11.5px;
+            color: var(--muted);
+            margin-bottom: 4px;
+        }
+        .pipe-title {
+            font-weight: 600;
+            font-size: 14px;
+            color: var(--text);
+        }
+        .pipe-sub {
+            font-size: 12.5px;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+        .pipe-connector {
+            align-self: center;
+            font-size: 11px;
+            color: var(--emerald-bright);
+            padding: 0 8px;
+        }
+
+        .stat-strip {
             margin-top: 28px;
             display: grid;
             grid-template-columns: repeat(4, minmax(0, 1fr));
-            border: 1px solid var(--line);
-            border-radius: 8px;
-            background: var(--surface);
+            gap: 12px;
         }
-        @media (max-width: 900px) {
-            .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        @media (max-width: 860px) {
+            .stat-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
-        @media (max-width: 460px) {
-            .metrics { grid-template-columns: 1fr; }
+        @media (max-width: 440px) {
+            .stat-strip { grid-template-columns: 1fr; }
         }
-        .metric {
-            padding: 14px 16px;
-            border-right: 1px solid var(--line);
-            border-bottom: 1px solid var(--line);
+        .stat-item {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 13px 15px;
         }
-        .metric-label { font-size: 12px; color: var(--muted); }
-        .metric-val { font-size: 16px; font-weight: 600; margin-top: 3px; }
-        .metric-val.red { color: #f87171; }
-        .metric-val.green { color: #4ade80; }
+        .stat-k { font-size: 11.5px; color: var(--muted); }
+        .stat-v { font-size: 15px; font-weight: 700; margin-top: 3px; }
 
         /* Sections */
-        .sec {
-            padding: clamp(36px, 5vw, 60px) 0;
-            border-bottom: 1px solid var(--line);
+        .section {
+            padding: clamp(40px, 6vw, 68px) 0;
+            border-bottom: 1px solid var(--border);
         }
-        .sec-top {
+        .section-alt {
+            background: var(--bg-elev);
+        }
+        .sec-header {
             display: flex;
             flex-wrap: wrap;
             align-items: flex-end;
             justify-content: space-between;
-            gap: 14px;
-            margin-bottom: 20px;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .sec-tag {
+            font-size: 11.5px;
+            color: var(--emerald-bright);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin-bottom: 6px;
         }
         h2 {
             margin: 0;
-            font-size: clamp(20px, 2.5vw, 28px);
-            line-height: 1.2;
+            font-size: clamp(22px, 3vw, 32px);
+            line-height: 1.18;
             letter-spacing: -0.02em;
+            font-weight: 700;
+        }
+        .sec-lead {
+            margin: 8px 0 0;
+            color: var(--muted);
+            font-size: 14.5px;
+            max-width: 62ch;
         }
 
-        /* Simulator container: height tuned so phone UI inside sidebar is not squashed/cut */
-        .sim-note {
+        /* 3D Stand */
+        .stand-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px 16px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px 12px 0 0;
+            border-bottom: none;
+            padding: 10px 14px;
             font-size: 12.5px;
             color: var(--muted);
-            margin-bottom: 12px;
         }
-        .sim-box {
+        .stand-tips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+        }
+        .stand-frame {
             width: 100%;
             height: 780px;
-            border: 1px solid var(--line);
-            border-radius: 10px;
+            border: 1px solid var(--border);
+            border-radius: 0 0 14px 14px;
             overflow: hidden;
             background: #0b1120;
+            box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.85);
         }
         @media (max-width: 1024px) {
-            .sim-box { height: 700px; }
+            .stand-frame { height: 700px; }
         }
         @media (max-width: 859px) {
-            .sim-box { height: 640px; }
+            .stand-frame { height: 640px; }
         }
-        .sim-box iframe {
+        .stand-frame iframe {
             width: 100%;
             height: 100%;
             border: 0;
             display: block;
         }
 
-        /* Split engineering columns */
-        .split {
+        /* Interactive Architecture Tabs */
+        .arch-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 18px;
+        }
+        .arch-tab {
+            min-height: 40px;
+            padding: 8px 14px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--card);
+            color: var(--muted);
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.15s ease;
+        }
+        .arch-tab:hover { color: var(--text); border-color: rgba(148, 163, 184, 0.35); }
+        .arch-tab.active {
+            background: rgba(16, 185, 129, 0.14);
+            border-color: var(--border-strong);
+            color: var(--emerald-bright);
+        }
+
+        .arch-panel {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: clamp(18px, 3vw, 28px);
             display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 20px;
+            grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+            gap: 24px;
+            align-items: start;
         }
         @media (max-width: 820px) {
-            .split { grid-template-columns: 1fr; }
+            .arch-panel { grid-template-columns: 1fr; }
         }
-        .box {
-            background: var(--surface);
-            border: 1px solid var(--line);
-            border-radius: 8px;
-            padding: 18px 20px;
-        }
-        .box h3 {
+        .arch-panel h3 {
             margin: 0 0 10px;
-            font-size: 15px;
-            font-weight: 600;
+            font-size: 18px;
+            font-weight: 700;
         }
-        .pts {
-            margin: 0;
-            padding: 0;
-            list-style: none;
-            font-size: 13.5px;
-            color: #c8d1dc;
+        .arch-panel p {
+            margin: 0 0 14px;
+            color: #cbd5e1;
+            font-size: 14px;
         }
-        .pts li {
-            padding: 7px 0;
-            border-top: 1px solid rgba(35, 48, 68, 0.7);
-        }
-        .pts li:first-child { border-top: 0; padding-top: 0; }
-
-        /* Comparison table */
-        .tbl-wrap {
-            width: 100%;
-            overflow-x: auto;
-            border: 1px solid var(--line);
-            border-radius: 8px;
-            background: var(--surface);
-        }
-        table {
-            width: 100%;
-            min-width: 620px;
-            border-collapse: collapse;
-            font-size: 13.5px;
-        }
-        th, td {
-            padding: 12px 14px;
-            text-align: left;
-            border-bottom: 1px solid var(--line);
-        }
-        th {
-            font-size: 11px;
-            text-transform: uppercase;
-            color: var(--muted);
-            background: var(--surface-2);
-        }
-        tr:last-child td { border-bottom: 0; }
-
-        /* Timeline list (not another table) */
-        .steps {
+        .arch-highlights {
             display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 14px;
+            gap: 10px;
+        }
+        .hl-box {
+            background: rgba(9, 14, 23, 0.65);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px 14px;
+        }
+        .hl-title { font-size: 13px; font-weight: 600; color: var(--text); }
+        .hl-desc { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+
+        /* Editions Grid */
+        .editions-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 18px;
         }
         @media (max-width: 960px) {
-            .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .editions-grid { grid-template-columns: 1fr; }
         }
-        @media (max-width: 520px) {
-            .steps { grid-template-columns: 1fr; }
+        .ed-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 22px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 18px;
         }
-        .step {
-            background: var(--surface);
-            border: 1px solid var(--line);
-            border-radius: 8px;
-            padding: 16px;
+        .ed-card.featured {
+            background: linear-gradient(180deg, rgba(16, 185, 129, 0.11) 0%, var(--card) 55%);
+            border-color: var(--border-strong);
         }
-        .step-top {
+        .ed-top {
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 8px;
-            margin-bottom: 8px;
             font-size: 11.5px;
-        }
-        .tag {
-            padding: 2px 7px;
-            border-radius: 4px;
-            border: 1px solid var(--line);
             color: var(--muted);
         }
-        .tag.ok {
-            color: #4ade80;
-            background: var(--green-dim);
-            border-color: var(--green-line);
+        .chip-rec {
+            padding: 3px 9px;
+            border-radius: 999px;
+            background: rgba(16, 185, 129, 0.18);
+            color: var(--emerald-bright);
+            font-weight: 600;
+            font-size: 11px;
         }
-        .tag.now {
-            color: #fbbf24;
-            background: rgba(245, 158, 11, 0.12);
-            border-color: rgba(245, 158, 11, 0.35);
+        .ed-name { margin: 8px 0 4px; font-size: 19px; font-weight: 700; }
+        .ed-price { font-size: 24px; font-weight: 800; color: var(--text); margin: 10px 0 6px; }
+        .ed-card.featured .ed-price { color: var(--emerald-bright); }
+        .ed-desc { font-size: 13px; color: var(--muted); margin: 0; }
+        .ed-list {
+            margin: 16px 0 0;
+            padding: 14px 0 0;
+            list-style: none;
+            border-top: 1px solid var(--border);
+            font-size: 13px;
+            color: #cbd5e1;
+            display: grid;
+            gap: 8px;
         }
-        .step h3 { margin: 0 0 6px; font-size: 14.5px; }
-        .step p { margin: 0; font-size: 13px; color: var(--muted); }
+
+        /* Roadmap Track */
+        .track-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 14px;
+        }
+        @media (max-width: 980px) {
+            .track-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 520px) {
+            .track-grid { grid-template-columns: 1fr; }
+        }
+        .track-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+        }
+        .track-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 11.5px;
+            margin-bottom: 10px;
+        }
+        .bar {
+            height: 4px;
+            border-radius: 999px;
+            background: rgba(148, 163, 184, 0.16);
+            overflow: hidden;
+            margin-bottom: 12px;
+        }
+        .bar > i {
+            display: block;
+            height: 100%;
+            background: var(--emerald);
+            border-radius: 999px;
+        }
+        .bar.now > i { background: var(--amber); }
+        .bar.plan > i { background: #475569; }
+        .track-card h3 { margin: 0 0 6px; font-size: 15px; font-weight: 700; }
+        .track-card p { margin: 0; font-size: 12.5px; color: var(--muted); }
 
         /* Footer */
         .footer {
-            padding: 28px 0;
+            padding: 32px 0;
             font-size: 13px;
             color: var(--muted);
         }
@@ -339,196 +514,350 @@
 </head>
 <body>
 
-    <header class="header">
-        <div class="wrap header-inner">
-            <a href="#" class="logo">
-                <span class="logo-sq"></span>
-                <span class="mono">AgroNode IP65</span>
+    <header class="topbar">
+        <div class="container topbar-inner">
+            <a href="#" class="brand">
+                <span class="brand-badge">A</span>
+                <span>AgroNode <span class="mono" style="color: var(--emerald-bright); font-size: 13px;">IP65</span></span>
             </a>
 
             <nav class="nav">
                 <a href="#stand">3D-стенд</a>
-                <a href="#hardware">Железо и логика</a>
-                <a href="#editions">Версии</a>
-                <a href="#plan">План</a>
+                <a href="#architecture">Архитектура</a>
+                <a href="#editions">Комплектации</a>
+                <a href="#roadmap">Этапы</a>
             </nav>
 
-            <a href="simulator.html" target="_blank" class="btn btn-green">Открыть 3D целиком ↗</a>
+            <a href="simulator.html" target="_blank" class="btn btn-primary">Симулятор на весь экран ↗</a>
         </div>
     </header>
 
-    <section class="hero">
-        <div class="wrap">
-            <div class="kicker mono">Edge Agro-IoT • Offline-first</div>
-            <h1>Контроллер микроклимата теплиц без облаков и подписок</h1>
-            <p class="hero-sub">
-                Автономная система для ЛПХ, питомников и малых КФХ, выращивающих рассаду, ягоду, зелень или цветы на продажу. Контроллер локально считает VPD и точку росы, управляет нагрузками с гистерезисом, работает без интернета и держит резерв при обрыве 220В.
-            </p>
-            <div class="hero-cta">
-                <a href="#stand" class="btn btn-green">Перейти к 3D-стенду ↓</a>
-                <a href="simulator.html" target="_blank" class="btn">Запустить в отдельном окне ↗</a>
+    <section class="hero hero-glow">
+        <div class="container">
+            <div class="hero-layout">
+                <div>
+                    <div class="pill">
+                        <span class="dot-live"></span>
+                        <span class="mono">Edge Agro-IoT • Offline-first</span>
+                    </div>
+                    <h1>Микроклимат теплиц под контролем — даже без интернета</h1>
+                    <p class="hero-desc">
+                        Автономный контроллер для ЛПХ, питомников и малых КФХ, выращивающих на продажу. Считает VPD и точку росы прямо на устройстве, включает обогрев, полив, вентиляцию и свет по гистерезису и переходит на ИБП при отключении 220В.
+                    </p>
+                    <div class="hero-actions">
+                        <a href="#stand" class="btn btn-primary">Открыть 3D-стенд ↓</a>
+                        <a href="#architecture" class="btn">Как устроен узел</a>
+                    </div>
+                </div>
+
+                <div class="pipeline">
+                    <div class="pipe-node">
+                        <div class="pipe-top">
+                            <span class="mono" style="color: var(--cyan);">01 • ДАТЧИКИ</span>
+                            <span class="mono">I2C / 1-Wire / АЦП</span>
+                        </div>
+                        <div class="pipe-title">Воздух (SHT40 в PTFE) + грунт (влажность + DS18B20)</div>
+                        <div class="pipe-sub">Защита от конденсата и коррозии в корнеобитаемом слое</div>
+                    </div>
+
+                    <div class="pipe-connector mono">↓ локальный расчёт без облака</div>
+
+                    <div class="pipe-node core">
+                        <div class="pipe-top">
+                            <span class="mono" style="color: var(--emerald-bright);">02 • EDGE-ЯДРО</span>
+                            <span class="mono">ESP32-S3 • IP65</span>
+                        </div>
+                        <div class="pipe-title">VPD, точка росы, гистерезис + ИБП 2×18650</div>
+                        <div class="pipe-sub">Локальный веб-интерфейс по Wi-Fi, OLED-экран и энкодер на крышке</div>
+                    </div>
+
+                    <div class="pipe-connector mono">↓ 4 реле 10 А • LoRa / 4G / RS-485</div>
+
+                    <div class="pipe-node">
+                        <div class="pipe-top">
+                            <span class="mono" style="color: var(--amber);">03 • ИСПОЛНЕНИЕ И СВЯЗЬ</span>
+                            <span class="mono">0 ₽ / мес</span>
+                        </div>
+                        <div class="pipe-title">Обогрев, капельный полив 12В, форточка, досветка</div>
+                        <div class="pipe-sub">Оповещение по LoRa 868 МГц (1–3 км) или 4G Cat.1 при аварии</div>
+                    </div>
+                </div>
             </div>
 
-            <div class="metrics">
-                <div class="metric">
-                    <div class="metric-label">Ущерб при аварии климата</div>
-                    <div class="metric-val mono red">100–300 тыс. ₽</div>
+            <div class="stat-strip">
+                <div class="stat-item">
+                    <div class="stat-k">Цена сбоя климата</div>
+                    <div class="stat-v mono" style="color: var(--rose);">100–300 тыс. ₽</div>
                 </div>
-                <div class="metric">
-                    <div class="metric-label">Автономность ИБП</div>
-                    <div class="metric-val mono green">12–24 ч (2×18650)</div>
+                <div class="stat-item">
+                    <div class="stat-k">Резервное питание</div>
+                    <div class="stat-v mono" style="color: var(--emerald-bright);">12–24 ч (ИБП)</div>
                 </div>
-                <div class="metric">
-                    <div class="metric-label">Связь и шины</div>
-                    <div class="metric-val mono">Wi-Fi • LoRa/4G • RS-485</div>
+                <div class="stat-item">
+                    <div class="stat-k">Масштабирование</div>
+                    <div class="stat-v mono" style="color: var(--cyan);">LoRa • 4G • RS-485</div>
                 </div>
-                <div class="metric">
-                    <div class="metric-label">Абонентская плата</div>
-                    <div class="metric-val mono">0 ₽ / мес</div>
+                <div class="stat-item">
+                    <div class="stat-k">Облако и подписки</div>
+                    <div class="stat-v mono">Не требуются</div>
                 </div>
             </div>
         </div>
     </section>
 
-    <section id="stand" class="sec">
-        <div class="wrap">
-            <div class="sec-top">
-                <h2>3D-стенд: теплица, узлы и интерфейс</h2>
-                <a href="simulator.html" target="_blank" class="btn">Открыть во весь экран ↗</a>
+    <section id="stand" class="section section-alt">
+        <div class="container">
+            <div class="sec-header">
+                <div>
+                    <div class="sec-tag mono">Интерактивный цифровой двойник</div>
+                    <h2>3D-стенд теплицы и оборудования</h2>
+                    <p class="sec-lead">Проверьте реакцию контроллера на заморозок, жару и обрыв 220В, посмотрите внутреннее устройство узлов и поэкспериментируйте с логикой.</p>
+                </div>
+                <a href="simulator.html" target="_blank" class="btn">Открыть в новом окне ↗</a>
             </div>
-            <p class="sim-note">
-                Вверху — стресс-тесты («Заморозок», «Жара», «Обрыв 220В») и скорости. Справа — локальный пульт («Мониторинг»), планировка грядок («Клумбы»), 3D-разбор корпусов («Устройство») и редактор логики («Код Edge»).
-            </p>
-            <div class="sim-box">
+
+            <div class="stand-toolbar">
+                <div class="stand-tips mono">
+                    <span>Стресс-тесты в шапке</span>
+                    <span>•</span>
+                    <span>«Устройство» — разбор 3D-корпусов</span>
+                    <span>•</span>
+                    <span>«Код Edge» — свой алгоритм</span>
+                </div>
+                <span class="mono" style="color: var(--emerald-bright);">Three.js • WebGL</span>
+            </div>
+            <div class="stand-frame">
                 <iframe src="simulator.html" title="Симулятор AgroNode IP65" loading="lazy" allowfullscreen></iframe>
             </div>
         </div>
     </section>
 
-    <section id="hardware" class="sec">
-        <div class="wrap">
-            <div class="sec-top">
-                <h2>Как устроен контроллер</h2>
+    <section id="architecture" class="section">
+        <div class="container">
+            <div class="sec-header">
+                <div>
+                    <div class="sec-tag mono">Аппаратно-программная база</div>
+                    <h2>Как устроен AgroNode IP65</h2>
+                    <p class="sec-lead">Выберите блок архитектуры, чтобы посмотреть детали реализации.</p>
+                </div>
             </div>
 
-            <div class="split">
-                <div class="box">
-                    <h3>Локальная автоматика и корпус</h3>
-                    <ul class="pts">
-                        <li><strong>ESP32-S3:</strong> расчёт VPD и точки росы, гистерезис, локальный веб-интерфейс без внешнего сервера.</li>
-                        <li><strong>4 реле 10 А:</strong> обогрев, капельный полив (клапан 12В работает от ИБП), вентиляция / форточка, досветка.</li>
-                        <li><strong>IP65 и ручное управление:</strong> защитный лак платы, гермовводы, OLED-дисплей и энкодер прямо на крышке.</li>
-                    </ul>
+            <div class="arch-tabs" role="tablist">
+                <button class="arch-tab active" data-arch="edge">Edge-логика и ИБП</button>
+                <button class="arch-tab" data-arch="comms">Связь: Wi-Fi, LoRa, 4G, RS-485</button>
+                <button class="arch-tab" data-arch="sensors">Датчики и защита в теплице</button>
+                <button class="arch-tab" data-arch="why">Чем отличается от реле и ПЛК</button>
+            </div>
+
+            <div id="arch-content" class="arch-panel"></div>
+        </div>
+    </section>
+
+    <section id="editions" class="section section-alt">
+        <div class="container">
+            <div class="sec-header">
+                <div>
+                    <div class="sec-tag mono">Линейка решений</div>
+                    <h2>Комплектации под задачи теплицы</h2>
+                    <p class="sec-lead">От локального узла у дома до связки из нескольких теплиц и датчиков для КФХ.</p>
+                </div>
+            </div>
+
+            <div class="editions-grid">
+                <div class="ed-card">
+                    <div>
+                        <div class="ed-top">
+                            <span class="mono">OFFLINE • БАЗОВЫЙ</span>
+                            <span class="mono">0 ₽/мес</span>
+                        </div>
+                        <h3 class="ed-name">AgroNode Start</h3>
+                        <p class="ed-desc">Для теплицы рядом с домом с настройкой по месту без интернета.</p>
+                        <div class="ed-price mono">~25 000 ₽</div>
+                        <ul class="ed-list">
+                            <li>Контроллер ESP32-S3 IP65 (OLED + энкодер)</li>
+                            <li>4 реле 10 А + встроенный ИБП (12–24 ч)</li>
+                            <li>Точка доступа Wi-Fi + локальный веб-интерфейс</li>
+                            <li>Датчик воздуха (PTFE) + датчики почвы</li>
+                        </ul>
+                    </div>
+                    <a href="#stand" class="btn">Посмотреть в симуляторе</a>
                 </div>
 
-                <div class="box">
-                    <h3>Связь и датчики</h3>
-                    <ul class="pts">
-                        <li><strong>Wi-Fi (AP/STA) + IPEX:</strong> подключение смартфона к точке доступа контроллера без интернета.</li>
-                        <li><strong>LoRa 868 МГц или 4G Cat.1:</strong> радиосвязь до 1–3 км с домашней базой (для КФХ — несколько теплиц на 1 базу) либо сотовая связь.</li>
-                        <li><strong>RS-485 + SHT40 / грунт:</strong> шина под CO₂ / EC / pH, датчик воздуха в PTFE-фильтре, ёмкостный датчик почвы и DS18B20.</li>
-                    </ul>
+                <div class="ed-card featured">
+                    <div>
+                        <div class="ed-top">
+                            <span class="mono" style="color: var(--emerald-bright);">ТРЕВОГИ • УДАЛЁННЫЙ КОНТРОЛЬ</span>
+                            <span class="chip-rec">Оптимальный</span>
+                        </div>
+                        <h3 class="ed-name">AgroNode Pro (LoRa / 4G)</h3>
+                        <p class="ed-desc">Для рассады, ягоды и зелени на продажу, где важен контроль аварий.</p>
+                        <div class="ed-price mono">29 000–30 000 ₽</div>
+                        <ul class="ed-list">
+                            <li>Всё из версии Start + шина RS-485</li>
+                            <li>Модуль <strong>LoRa 868 МГц</strong> с базой и сиреной (1–3 км)</li>
+                            <li>Либо модем <strong>4G Cat.1</strong> для оповещений и контроля</li>
+                            <li>Работа клапана полива 12В от резервного ИБП</li>
+                        </ul>
+                    </div>
+                    <a href="#stand" class="btn btn-primary">Проверить сценарии аварий</a>
+                </div>
+
+                <div class="ed-card">
+                    <div>
+                        <div class="ed-top">
+                            <span class="mono" style="color: var(--cyan);">КФХ • НЕСКОЛЬКО УЗЛОВ</span>
+                            <span class="mono">MODBUS RTU</span>
+                        </div>
+                        <h3 class="ed-name">AgroNode Multi-Farm</h3>
+                        <p class="ed-desc">Для хозяйств с несколькими теплицами и дополнительными датчиками.</p>
+                        <div class="ed-price mono">Под объект</div>
+                        <ul class="ed-list">
+                            <li>Несколько теплиц по LoRa на одну домашнюю базу</li>
+                            <li>Подключение датчиков CO₂, EC и pH по RS-485</li>
+                            <li>Внешние силовые блоки расширения</li>
+                            <li>Подбор под площадь и выращиваемые культуры</li>
+                        </ul>
+                    </div>
+                    <a href="#roadmap" class="btn">Этапы внедрения</a>
                 </div>
             </div>
         </div>
     </section>
 
-    <section id="editions" class="sec">
-        <div class="wrap">
-            <div class="sec-top">
-                <h2>Варианты комплектации</h2>
+    <section id="roadmap" class="section">
+        <div class="container">
+            <div class="sec-header">
+                <div>
+                    <div class="sec-tag mono">Разработка</div>
+                    <h2>Этапы проекта</h2>
+                </div>
             </div>
 
-            <div class="tbl-wrap">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Вариант</th>
-                            <th>Состав</th>
-                            <th>Для кого</th>
-                            <th>Ориентир цены</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td><strong>Start (Offline)</strong></td>
-                            <td>Контроллер IP65, 4 реле, ИБП, локальный Wi-Fi, датчик воздуха и почвы</td>
-                            <td>Теплица рядом с домом без удалённых оповещений</td>
-                            <td class="mono">~25 000 ₽</td>
-                        </tr>
-                        <tr>
-                            <td><strong>Pro (LoRa / 4G)</strong></td>
-                            <td>Базовый комплект + LoRa-база с сиреной либо модем 4G Cat.1 + RS-485</td>
-                            <td>Коммерческая рассада, ягода, зелень, контроль аварий</td>
-                            <td class="mono">29 000–30 000 ₽</td>
-                        </tr>
-                        <tr>
-                            <td><strong>Multi-Farm</strong></td>
-                            <td>Несколько теплиц по LoRa на одну базу, датчики CO₂ / EC / pH по RS-485</td>
-                            <td>Малые КФХ, питомники, сити-фермы</td>
-                            <td class="mono">Под объект</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </section>
-
-    <section id="plan" class="sec">
-        <div class="wrap">
-            <div class="sec-top">
-                <h2>Текущий статус</h2>
-            </div>
-
-            <div class="steps">
-                <div class="step">
-                    <div class="step-top">
-                        <span class="mono">01</span>
-                        <span class="tag ok mono">Готово</span>
+            <div class="track-grid">
+                <div class="track-card">
+                    <div class="track-head">
+                        <span class="mono" style="color: var(--muted);">ЭТАП 01</span>
+                        <span class="mono" style="color: var(--emerald-bright);">Готово</span>
                     </div>
-                    <h3>3D-модель и логика</h3>
-                    <p>Интерактивная сцена теплицы, 8 узлов с разбором корпусов, расчёт VPD/точки росы и редактор правил.</p>
+                    <div class="bar"><i style="width: 100%;"></i></div>
+                    <h3>3D-двойник и логика</h3>
+                    <p>Интерактивная 3D-сцена, 8 узлов с разбором корпусов, расчёт VPD и точки росы.</p>
                 </div>
 
-                <div class="step">
-                    <div class="step-top">
-                        <span class="mono">02</span>
-                        <span class="tag now mono">Сейчас</span>
+                <div class="track-card">
+                    <div class="track-head">
+                        <span class="mono" style="color: var(--muted);">ЭТАП 02</span>
+                        <span class="mono" style="color: var(--amber);">В работе</span>
                     </div>
-                    <h3>Настольный макет и спрос</h3>
-                    <p>Сборка стенда на ESP32-S3 с датчиками, реле и локальным веб-интерфейсом; общение с тепличниками.</p>
+                    <div class="bar now"><i style="width: 55%;"></i></div>
+                    <h3>Макет и общение с КФХ</h3>
+                    <p>Настольный стенд на ESP32-S3, локальный веб-интерфейс и сбор писем поддержки.</p>
                 </div>
 
-                <div class="step">
-                    <div class="step-top">
-                        <span class="mono">03</span>
-                        <span class="tag mono">Далее</span>
+                <div class="track-card">
+                    <div class="track-head">
+                        <span class="mono" style="color: var(--muted);">ЭТАП 03</span>
+                        <span class="mono" style="color: var(--muted);">Далее</span>
                     </div>
+                    <div class="bar plan"><i style="width: 15%;"></i></div>
                     <h3>Плата и корпус IP65</h3>
-                    <p>Разводка печатной платы, ИБП, модули связи, полевые тесты в теплице и регистрация ПО.</p>
+                    <p>Печатная плата, ИБП, модули связи, испытания в теплице и регистрация ПО.</p>
                 </div>
 
-                <div class="step">
-                    <div class="step-top">
-                        <span class="mono">04</span>
-                        <span class="tag mono">Далее</span>
+                <div class="track-card">
+                    <div class="track-head">
+                        <span class="mono" style="color: var(--muted);">ЭТАП 04</span>
+                        <span class="mono" style="color: var(--muted);">Далее</span>
                     </div>
-                    <h3>Пилотные поставки</h3>
-                    <p>Запуск первых комплектов в хозяйствах и масштабирование на КФХ.</p>
+                    <div class="bar plan"><i style="width: 5%;"></i></div>
+                    <h3>Первые поставки</h3>
+                    <p>Опытная партия для ЛПХ и выход на коммерческие хозяйства.</p>
                 </div>
             </div>
         </div>
     </section>
 
     <footer class="footer">
-        <div class="wrap footer-inner">
+        <div class="container footer-inner">
             <div class="mono">AgroNode IP65 • Edge Agro-IoT</div>
             <div class="mono" style="display: flex; gap: 18px; flex-wrap: wrap;">
                 <a href="https://github.com/vitaliyvaleevfl/agro-iot-3d" target="_blank">GitHub ↗</a>
-                <a href="simulator.html" target="_blank">Симулятор ↗</a>
+                <a href="simulator.html" target="_blank">3D-симулятор ↗</a>
             </div>
         </div>
     </footer>
 
+    <script>
+        (function () {
+            const ARCH_DATA = {
+                edge: {
+                    title: 'Локальная логика на ESP32-S3 и резерв питания',
+                    text: 'Все расчёты и сценарии переключения реле исполняются прямо на контроллере внутри теплицы. Даже если пропал интернет или упал внешний сервер, климат продолжает регулироваться без сбоев.',
+                    items: [
+                        { t: 'VPD и точка росы на борту', d: 'Гистерезис по температуре, влажности и риску конденсата без привязки к облаку.' },
+                        { t: '4 канала реле (10 А)', d: 'Обогрев, полив (клапан 12В работает от ИБП), вентиляция / форточка и досветка.' },
+                        { t: 'Экран и энкодер на крышке + ИБП', d: 'Ручная проверка и настройка у теплицы, 12–24 часа резерва на 2×18650.' }
+                    ]
+                },
+                comms: {
+                    title: 'Модульная связь: от локального Wi-Fi до сети теплиц',
+                    text: 'Контроллер не навязывает один способ связи — базовый локальный доступ дополняется нужным каналом под планировку участка и задачи хозяйства.',
+                    items: [
+                        { t: 'Wi-Fi (AP/STA) + разъём IPEX', d: 'Подключение смартфона напрямую к контроллеру и работа локального веб-интерфейса.' },
+                        { t: 'LoRa 868 МГц или 4G Cat.1', d: 'Радиоканал 1–3 км до домашней базы (несколько теплиц на 1 базу) либо сотовый канал.' },
+                        { t: 'Шина RS-485 / Modbus RTU', d: 'Подключение датчиков CO₂, EC / pH и внешних силовых модулей в КФХ.' }
+                    ]
+                },
+                sensors: {
+                    title: 'Сенсорика для сырой среды теплицы',
+                    text: 'В теплице высокая влажность, перепады температур и конденсат — узлы подобраны так, чтобы не выходить из строя в первые недели сезона.',
+                    items: [
+                        { t: 'Датчик воздуха SHT31 / SHT40 в PTFE-фильтре', d: 'Гидрофобный фильтр защищает чувствительный элемент от капель и конденсата.' },
+                        { t: 'Влажность и температура почвы', d: 'Ёмкостный измеритель влажности с калибровкой по двум точкам и герметичный зонд DS18B20.' },
+                        { t: 'Корпус IP65 и лакирование', d: 'Гермовводы, уплотнитель и защитный лак печатной платы.' }
+                    ]
+                },
+                why: {
+                    title: 'Зачем нужен отдельный контроллер, а не бытовые реле или ПЛК',
+                    text: 'Дешёвые Wi-Fi реле не рассчитаны на теплицу и зависят от облака, а промышленные ПЛК слишком дороги и сложны в настройке для небольшого хозяйства.',
+                    items: [
+                        { t: 'Против бытовых Wi-Fi реле', d: 'Нет зависимости от облака и интернета, есть расчёт VPD/точки росы, ИБП и защита от влаги.' },
+                        { t: 'Против шкафов на ПЛК', d: 'Понятная настройка под культуры без привлечения инженера АСУ ТП и без сотен тысяч затрат.' }
+                    ]
+                }
+            };
+
+            const panel = document.getElementById('arch-content');
+            const tabs = document.querySelectorAll('.arch-tab');
+
+            function renderArch(key) {
+                const d = ARCH_DATA[key] || ARCH_DATA.edge;
+                panel.innerHTML = `
+                    <div>
+                        <h3>${d.title}</h3>
+                        <p>${d.text}</p>
+                    </div>
+                    <div class="arch-highlights">
+                        ${d.items.map(it => `
+                            <div class="hl-box">
+                                <div class="hl-title">${it.t}</div>
+                                <div class="hl-desc">${it.d}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }
+
+            tabs.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    tabs.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    renderArch(btn.dataset.arch);
+                });
+            });
+
+            renderArch('edge');
+        })();
+    </script>
 </body>
 </html>

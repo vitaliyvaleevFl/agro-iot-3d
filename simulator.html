@@ -135,18 +135,41 @@
         .phone-shell {
             background: linear-gradient(145deg, #1e293b 0%, #0f172a 100%);
             border: 2px solid #334155;
-            border-radius: 26px;
-            box-shadow: 0 18px 36px -14px rgba(0, 0, 0, 0.75);
-            padding: 7px;
+            border-radius: 24px;
+            box-shadow: 0 16px 32px -14px rgba(0, 0, 0, 0.75);
+            padding: 6px;
             width: 100%;
-            max-width: 344px;
+            max-width: 340px;
             margin: 0 auto;
         }
         .phone-screen {
             background: #090e1a;
-            border-radius: 20px;
+            border-radius: 19px;
             overflow: hidden;
             border: 1px solid rgba(148, 163, 184, 0.14);
+        }
+        .phone-app-body {
+            padding: 8px 10px;
+        }
+
+        @media (max-height: 820px) {
+            #panel-scroll {
+                padding: 8px;
+            }
+            .phone-shell {
+                max-width: 326px;
+                border-radius: 20px;
+                padding: 5px;
+            }
+            .phone-screen {
+        border-radius: 16px;
+            }
+            .phone-app-body {
+                padding: 6px 8px;
+            }
+            #phone-chart {
+                height: 64px !important;
+            }
         }
         .phone-chrome-bar { display: flex; }
         .phone-home-bar { display: flex; }
@@ -558,36 +581,36 @@
                                 </div>
 
                                 <!-- 2-Column Live Telemetry -->
-                                <div class="grid grid-cols-2 gap-2">
-                                    <div class="bg-[#0b1120] border border-slate-800 rounded-xl p-2.5">
+                                <div class="grid grid-cols-2 gap-1.5">
+                                    <div class="bg-[#0b1120] border border-slate-800 rounded-xl p-2">
                                         <div class="flex justify-between text-[10.5px] text-slate-400">
                                             <span>Воздух T°</span><span id="cnt-air" class="font-mono text-cyan-400">×2</span>
                                         </div>
-                                        <div id="ph-air-temp" class="text-lg font-mono font-bold text-white mt-0.5">23.4°C</div>
+                                        <div id="ph-air-temp" class="text-base font-mono font-bold text-white mt-0.5">23.4°C</div>
                                     </div>
-                                    <div class="bg-[#0b1120] border border-slate-800 rounded-xl p-2.5">
+                                    <div class="bg-[#0b1120] border border-slate-800 rounded-xl p-2">
                                         <div class="flex justify-between text-[10.5px] text-slate-400">
                                             <span>Влажность</span><span class="font-mono text-slate-500">SHT40</span>
                                         </div>
-                                        <div id="ph-air-hum" class="text-lg font-mono font-bold text-sky-300 mt-0.5">64.0%</div>
+                                        <div id="ph-air-hum" class="text-base font-mono font-bold text-sky-300 mt-0.5">64.0%</div>
                                     </div>
-                                    <div class="bg-[#0b1120] border border-slate-800 rounded-xl p-2.5">
+                                    <div class="bg-[#0b1120] border border-slate-800 rounded-xl p-2">
                                         <div class="flex justify-between items-center text-[10.5px] text-slate-400">
                                             <span>VPD</span><span id="ph-vpd-tag" class="text-[9.5px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-medium">Норма</span>
                                         </div>
-                                        <div id="ph-vpd" class="text-lg font-mono font-bold text-emerald-300 mt-0.5">1.02 кПа</div>
+                                        <div id="ph-vpd" class="text-base font-mono font-bold text-emerald-300 mt-0.5">1.02 кПа</div>
                                     </div>
-                                    <div class="bg-[#0b1120] border border-slate-800 rounded-xl p-2.5">
+                                    <div class="bg-[#0b1120] border border-slate-800 rounded-xl p-2">
                                         <div class="text-[10.5px] text-slate-400">Точка росы</div>
-                                        <div id="ph-dew" class="text-lg font-mono font-bold text-cyan-300 mt-0.5">16.1°C</div>
+                                        <div id="ph-dew" class="text-base font-mono font-bold text-cyan-300 mt-0.5">16.1°C</div>
                                     </div>
-                                    <div class="bg-[#0b1120] border border-slate-800 rounded-xl p-2.5">
+                                    <div class="bg-[#0b1120] border border-slate-800 rounded-xl p-2">
                                         <div class="flex justify-between text-[10.5px] text-slate-400">
                                             <span>Почва (ср.)</span><span id="cnt-soil" class="font-mono text-emerald-400">×4</span>
                                         </div>
-                                        <div id="ph-soil" class="text-lg font-mono font-bold text-blue-300 mt-0.5">64.0%</div>
+                                        <div id="ph-soil" class="text-base font-mono font-bold text-blue-300 mt-0.5">64.0%</div>
                                     </div>
-                                    <div class="bg-[#0b1120] border border-slate-800 rounded-xl p-2.5">
+                                    <div class="bg-[#0b1120] border border-slate-800 rounded-xl p-2">
                                         <div class="text-[10.5px] text-slate-400">Питание / ИБП</div>
                                         <div id="ph-ups" class="text-base font-mono font-bold text-emerald-300 mt-0.5">220В • 100%</div>
                                     </div>
@@ -616,7 +639,7 @@
                                 </div>
 
                                 <!-- 4 Large Relay Toggles -->
-                                <div class="space-y-2" id="phone-toggles"></div>
+                                <div class="space-y-1.5" id="phone-toggles"></div>
                             </div>
 
                             <!-- Home Indicator (Desktop Only) -->
@@ -3779,7 +3802,7 @@
         defs.forEach(d => {
             const btn = document.createElement('button');
             btn.type = 'button';
-            btn.className = 'w-full min-h-[46px] bg-[#0b1120] hover:bg-slate-900 active:bg-slate-800 border border-slate-800 rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-left transition';
+            btn.className = 'w-full min-h-[42px] bg-[#0b1120] hover:bg-slate-900 active:bg-slate-800 border border-slate-800 rounded-xl px-3 py-1 flex items-center justify-between gap-2 text-left transition';
             btn.innerHTML = `
                 <div class="flex items-center gap-2.5 min-w-0">
                     <span class="text-lg shrink-0">${d.icon}</span>

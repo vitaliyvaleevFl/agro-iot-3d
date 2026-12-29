@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>AgroNode Cloud</title>
+<script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#0f172a;color:#f1f5f9;padding:14px}
+  .wrap{max-width:440px;margin:0 auto;padding-bottom:24px}
+  h1{font-size:20px;margin:0 0 12px;display:flex;justify-content:space-between;align-items:center}
+  .badge{font-size:11px;padding:4px 10px;border-radius:99px;background:#334155;color:#cbd5e1;font-weight:600}
+  .badge.ok{background:#065f46;color:#6ee7b7}
+  .badge.err{background:#7f1d1d;color:#fecaca}
+  .card{background:#1e293b;border-radius:12px;padding:12px;margin-bottom:12px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+  .grid .card{margin-bottom:0}
+  .lbl{font-size:12px;color:#94a3b8;margin-bottom:4px}
+  .val{font-size:22px;font-weight:700}
+  .val-sm{font-size:17px;font-weight:700}
+  .sub{font-size:12px;color:#64748b;margin-top:2px}
+  .row{display:flex;gap:8px;align-items:center;justify-content:space-between}
+  .set-row{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid #334155}
+  .set-row:last-child{border-bottom:none;padding-bottom:0}
+  .set-row:first-child{padding-top:0}
+  button{border:none;border-radius:10px;padding:11px;font-size:14px;font-weight:600;cursor:pointer;color:#fff;background:#334155}
+  button:active{transform:scale(0.96)}
+  .btn-sm{padding:8px 16px;font-size:17px;min-width:44px}
+  .on{background:#10b981;color:#052e16}
+  .auto{background:#2563eb}
+  .man{background:#d97706}
+  .presets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+  .p-btn{padding:9px 6px;font-size:13px;background:#0f172a;border:1px solid #334155;color:#cbd5e1}
+  .p-act{background:#065f46;border-color:#10b981;color:#ecfdf5}
+  .relays{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .alarm{display:none;background:#7f1d1d;border:1px solid #ef4444;border-radius:12px;padding:12px;margin-bottom:12px}
+  input{width:100%;padding:10px;margin-top:6px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#f1f5f9;font-size:14px}
+  canvas{width:100%;height:110px;display:block;background:#0f172a;border-radius:8px;margin-top:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>AgroNode Cloud <span class="badge" id="connBadge">НЕ ПОДКЛЮЧЕН</span></h1>
+
+  <div class="card" id="loginCard">
+    <div class="lbl">Подключение к WQTT.ru (сохраняется на этом устройстве)</div>
+    <input id="inHost" value="m2.wqtt.ru" placeholder="Хост (m2.wqtt.ru)">
+    <input id="inPort" value="20688" placeholder="WSS порт (20688)">
+    <input id="inUser" value="u_8GN7EQ" placeholder="Пользователь">
+    <input id="inPass" type="password" placeholder="Пароль MQTT">
+    <button style="width:100%;margin-top:10px;background:#10b981;color:#052e16" onclick="connectBroker()">Подключиться</button>
+  </div>
+
+  <div id="dash" style="display:none">
+    <div class="alarm" id="alarmBox">
+      <div style="font-weight:700;color:#fecaca;margin-bottom:8px">АВАРИЯ ПОЛИВА: таймаут 15 сек</div>
+      <button style="width:100%;background:#ef4444" onclick="sendCmd('reset_alarm')">Сбросить аварию</button>
+    </div>
+
+    <div class="grid">
+      <div class="card"><div class="lbl">Воздух (SHT41)</div><div class="val" id="airT">--</div><div class="sub" id="airH">Влажность: --%</div></div>
+      <div class="card"><div class="lbl">VPD / Точка росы</div><div class="val" id="vpd">--</div><div class="sub" id="dew">Роса: --°C</div></div>
+      <div class="card"><div class="lbl">Почва</div><div class="val" id="soilPct">--</div><div class="sub" id="soilRaw">RAW: --</div></div>
+      <div class="card"><div class="lbl">Щуп (DS18B20)</div><div class="val" id="soilT">--</div><div class="sub" id="pumpSec">Насос: 0 / 15 с</div></div>
+    </div>
+
+    <div class="card">
+      <div class="lbl">Пресеты культур</div>
+      <div class="presets">
+        <button class="p-btn" id="p1" onclick="sendCmd('preset:1')">Рассада</button>
+        <button class="p-btn" id="p2" onclick="sendCmd('preset:2')">Зелень</button>
+        <button class="p-btn" id="p3" onclick="sendCmd('preset:3')">Томаты</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="set-row">
+        <div><div class="lbl">Целевая температура</div><div class="val-sm" id="setT">--</div></div>
+        <div class="row">
+          <button class="btn-sm" onclick="sendCmd('set:t:-0.5')">−</button>
+          <button class="btn-sm" onclick="sendCmd('set:t:0.5')">+</button>
+        </div>
+      </div>
+      <div class="set-row">
+        <div><div class="lbl">Полив при почве ниже</div><div class="val-sm" id="minSoilVal">--</div></div>
+        <div class="row">
+          <button class="btn-sm" onclick="sendCmd('set:s:-5')">−</button>
+          <button class="btn-sm" onclick="sendCmd('set:s:5')">+</button>
+        </div>
+      </div>
+      <div class="set-row">
+        <div><div class="lbl">Обдув при влажности выше</div><div class="val-sm" id="maxHumVal">--</div></div>
+        <div class="row">
+          <button class="btn-sm" onclick="sendCmd('set:h:-5')">−</button>
+          <button class="btn-sm" onclick="sendCmd('set:h:5')">+</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <div class="lbl" style="margin:0;font-size:14px;color:#e2e8f0">Режим автоматики</div>
+        <button id="modeBtn" onclick="sendCmd('mode')" style="padding:8px 16px">АВТО</button>
+      </div>
+      <div class="relays">
+        <button id="r0" onclick="sendCmd('relay:0')">1. Обогрев</button>
+        <button id="r1" onclick="sendCmd('relay:1')">2. Полив</button>
+        <button id="r2" onclick="sendCmd('relay:2')">3. Вентиляция</button>
+        <button id="r3" onclick="sendCmd('relay:3')">4. Досветка</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="lbl">Живой график температуры (°C)</div>
+      <canvas id="cTemp" width="380" height="110"></canvas>
+    </div>
+
+    <button style="width:100%;background:#1e293b;color:#94a3b8;font-size:12px" onclick="logout()">Сменить настройки брокера</button>
+  </div>
+</div>
+
+<script>
+let client = null;
+const histT = [];
+
+function drawTemp() {
+  const c = document.getElementById('cTemp'), ctx = c.getContext('2d');
+  const W = c.width, H = c.height;
+  ctx.clearRect(0, 0, W, H);
+  if (histT.length < 2) return;
+  const mn = Math.min(...histT) - 0.5, mx = Math.max(...histT) + 0.5;
+  ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2; ctx.beginPath();
+  histT.forEach((v, i) => {
+    const x = 10 + (W - 20) * (i / (histT.length - 1));
+    const y = H - 12 - ((v - mn) / (mx - mn)) * (H - 24);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+}
+
+function connectBroker() {
+  const host = inHost.value.trim().replace(/^wss?:\/\//, '').split('/')[0];
+  const port = (inPort.value.trim() || '20688');
+  const username = inUser.value.trim();
+  const password = inPass.value;
+  if (!host || !username) return alert('Заполни Хост и Пользователя');
+
+  localStorage.setItem('agronode_mqtt', JSON.stringify({ host, port, username, password }));
+  startMqtt(host, port, username, password);
+}
+
+function startMqtt(host, port, username, password) {
+  connBadge.textContent = 'ПОДКЛЮЧЕНИЕ...';
+  connBadge.className = 'badge';
+  if (client) client.end(true);
+
+  client = mqtt.connect(`wss://${host}:${port}/mqtt`, {
+    username, password,
+    clientId: 'AgroWeb_' + Math.random().toString(16).slice(2, 8),
+    reconnectPeriod: 3000
+  });
+
+  client.on('connect', () => {
+    connBadge.textContent = 'ONLINE (WQTT)';
+    connBadge.className = 'badge ok';
+    loginCard.style.display = 'none';
+    dash.style.display = 'block';
+    client.subscribe('agronode/status');
+  });
+
+  client.on('error', () => {
+    connBadge.textContent = 'ОШИБКА ВХОДА';
+    connBadge.className = 'badge err';
+  });
+
+  client.on('message', (topic, payload) => {
+    try {
+      const d = JSON.parse(payload.toString());
+      airT.textContent = d.airT.toFixed(1) + ' °C';
+      airH.textContent = 'Влажность: ' + d.airH.toFixed(0) + '%';
+      vpd.textContent  = d.vpd.toFixed(2) + ' кПа';
+      dew.textContent  = 'Роса: ' + d.dew.toFixed(1) + ' °C';
+      soilPct.textContent = d.soilPct + ' %';
+      soilRaw.textContent = 'RAW: ' + d.soilRaw;
+      soilT.textContent = d.soilT.toFixed(1) + ' °C';
+      pumpSec.textContent = 'Насос: ' + d.pumpSec + ' / 15 с';
+      setT.textContent = d.setT.toFixed(1) + ' °C';
+      minSoilVal.textContent = d.minSoil + ' %';
+      maxHumVal.textContent  = d.maxHum + ' %';
+      alarmBox.style.display = d.pumpAlarm ? 'block' : 'none';
+      modeBtn.textContent = d.auto ? 'АВТО' : 'РУЧНОЙ';
+      modeBtn.className = d.auto ? 'auto' : 'man';
+
+      [1,2,3].forEach(id => {
+        document.getElementById('p'+id).className = 'p-btn' + (d.preset === id ? ' p-act' : '');
+      });
+      const names = ['1. Обогрев','2. Полив','3. Вентиляция','4. Досветка'];
+      d.relays.forEach((on, i) => {
+        const b = document.getElementById('r'+i);
+        b.textContent = names[i] + (on ? ' • ВКЛ' : '');
+        b.className = on ? 'on' : '';
+      });
+
+      histT.push(d.airT);
+      if (histT.length > 60) histT.shift();
+      drawTemp();
+    } catch (e) {}
+  });
+}
+
+function sendCmd(cmd) {
+  if (client && client.connected) client.publish('agronode/cmd', cmd);
+}
+
+function logout() {
+  localStorage.removeItem('agronode_mqtt');
+  if (client) client.end(true);
+  dash.style.display = 'none';
+  loginCard.style.display = 'block';
+  connBadge.textContent = 'НЕ ПОДКЛЮЧЕН';
+  connBadge.className = 'badge';
+}
+
+const saved = localStorage.getItem('agronode_mqtt');
+if (saved) {
+  const cfg = JSON.parse(saved);
+  inHost.value = cfg.host || 'm2.wqtt.ru';
+  inPort.value = cfg.port || '20688';
+  inUser.value = cfg.username || 'u_8GN7EQ';
+  inPass.value = cfg.password || '';
+  if (cfg.password) startMqtt(inHost.value, inPort.value, inUser.value, inPass.value);
+}
+</script>
+</body>
+</html>
